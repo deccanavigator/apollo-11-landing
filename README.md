@@ -2,6 +2,8 @@
 
 An interactive 3D simulation of the last four minutes of the Apollo 11 landing, as someone standing on the Moon would have seen it. English and Spanish.
 
+**[Open the simulation](https://deccanavigator.github.io/apollo-11-landing/)** · [En español](https://deccanavigator.github.io/apollo-11-landing/#es)
+
 ![The Eagle descending over the Sea of Tranquility](docs/screenshot.jpg)
 
 - **Six views:** three from the surface, one flying alongside, the cabin, and the original film side by side with the simulation.
