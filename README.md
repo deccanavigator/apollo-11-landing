@@ -46,4 +46,6 @@ The measured altitude comes out about 6 m below the one Aldrin called out. The c
 - `relieve-*.png`: height maps, 16 bits split across the red and green channels.
 - `tools/`: the Python scripts that produced the terrain and the trajectory. They are kept as a record, not as a polished pipeline; see [tools/README.md](tools/README.md).
 
-Sources are listed in [CREDITS.md](CREDITS.md).
+## License
+
+The code is under the [MIT License](LICENSE). The NASA and LROC material keeps its own terms; sources and credits are in [CREDITS.md](CREDITS.md).
