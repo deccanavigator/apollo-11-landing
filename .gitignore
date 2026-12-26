@@ -1,0 +1,8 @@
+__pycache__/
+*.npy
+*.npz
+*.bin
+*.avi
+*.mov
+*.wav
+.DS_Store

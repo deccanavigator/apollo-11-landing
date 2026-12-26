@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apollo 11 from the ground</title>
+<meta name="description" content="Interactive 3D simulation of the Apollo 11 landing, seen from the lunar surface. Real terrain, the original 1969 film and radio in sync, and a cockpit you can fly yourself. English and Spanish.">
+<meta property="og:title" content="Apollo 11 from the ground">
+<meta property="og:description" content="Watch the 1969 Moon landing from the lunar surface, or fly it yourself.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f1efea;--dim:#b9b6af;--acc:#8fcbff;--panel:rgba(12,12,13,.78)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.45 B612,Verdana,sans-serif;overflow:hidden}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}
+#stage canvas{display:block}
+.ui,#eng{z-index:2}#card,#notes{z-index:3}
+.ui{position:fixed;left:0;right:0;padding-inline:max(16px,2.4vw);pointer-events:none;text-shadow:0 1px 3px #000}
+.ui button,.ui input{pointer-events:auto}
+</style></head><body>
+<div id="stage" role="img" aria-label="Vista 3D del módulo lunar Eagle descendiendo sobre el Mar de la Tranquilidad"></div>
+
+<style>
+#top{top:0;padding-top:14px;padding-bottom:40px;background:linear-gradient(rgba(0,0,0,.62) 55%,transparent);display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+h1{font-size:clamp(19px,2.4vw,28px);line-height:1.1;margin:0 0 4px;font-weight:700}
+#where{margin:0;color:var(--dim);font-size:14px;max-width:44ch}
+#tel{display:grid;grid-template-columns:auto auto;gap:0 12px;text-align:right;margin:0;font-variant-numeric:tabular-nums;flex:none}
+#tel dt{color:var(--dim);font-size:13px;align-self:baseline}#tel dd{margin:0;font-size:17px;align-self:baseline}
+#tel dd.big{font-size:27px;line-height:1.1;font-weight:700}
+#engw,#fuw,#rodw{display:inline-block}#tel dt::first-letter,#engw::first-letter,#fuw::first-letter,#rodw::first-letter{text-transform:uppercase}
+.ttl{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;margin-bottom:4px}.ttl h1{margin:0}
+#lng{display:flex;gap:16px;margin-block:-7px}#lng button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0;background:none;border:0;color:var(--acc);font-size:14px;text-decoration:underline;text-underline-offset:3px;text-shadow:inherit;cursor:pointer}#lng button[aria-pressed=true]{color:var(--ink);text-decoration:none;cursor:default}#lng svg{width:21px;height:14px;flex:none;border-radius:2px}
+.lk{display:flex;flex-wrap:wrap;gap:0 18px}.lk button{background:none;border:0;padding:0;min-height:44px;color:var(--acc);text-decoration:underline;text-underline-offset:3px;font-size:14px;cursor:pointer;text-shadow:inherit}
+#load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--dim)}
+</style>
+<header id="top" class="ui"><div><div class="ttl"><h1>El Eagle llega a la Luna</h1><div id="lng" role="group" aria-label="Idioma"><button lang="en" aria-pressed="false"><svg viewBox="0 0 21 14" aria-hidden="true"><path fill="#fff" d="M0 0h21v14H0z"/><path fill="#c8313e" d="M0 0h21v2H0zM0 4h21v2H0zM0 8h21v2H0zM0 12h21v2H0z"/><path fill="#2b3f7a" d="M0 0h10v8H0z"/><path fill="#fff" d="M1.5 1.5h1v1h-1zM4.5 1.5h1v1h-1zM7.5 1.5h1v1h-1zM3 3.5h1v1H3zM6 3.5h1v1H6zM1.5 5.5h1v1h-1zM4.5 5.5h1v1h-1zM7.5 5.5h1v1h-1z"/></svg>English</button><button lang="es" aria-pressed="true"><svg viewBox="0 0 21 14" aria-hidden="true"><path fill="#c8202f" d="M0 0h21v14H0z"/><path fill="#ffc42e" d="M0 3.5h21v7H0z"/><path fill="#a8432a" d="M5 5h3v2.6a1.5 1.5 0 0 1-3 0z"/></svg>Español</button></div></div><p id="where">20 de julio de 1969, Mar de la Tranquilidad</p><div class="lk"><button id="info" aria-expanded="false">Qué es real y qué no</button></div></div>
+<dl id="tel"><dt>altura</dt><dd class="big" id="tA">–</dd><dt>bajando</dt><dd id="tV">–</dd><dt>avanzando</dt><dd id="tH">–</dd><dt id="lD">a ti</dt><dd id="tD">–</dd></dl></header>
+<style>
+#eng{position:fixed;top:150px;right:max(16px,2.4vw);width:152px;pointer-events:none;text-align:center;background:var(--panel);border-radius:8px;padding:12px 0 6px;font-size:13px;color:var(--dim)}
+#eng svg{display:block;width:96px;margin:0 auto 2px;overflow:visible}#eng b{color:var(--ink);font-variant-numeric:tabular-nums}
+#ful{margin:8px 10px 0;padding-top:8px;border-top:1px solid #3a3935;line-height:1.35}#ful>span{display:block}#fS{font-variant-numeric:tabular-nums}
+#fT{position:relative;height:12px;margin:5px 0 4px;background:#3a3935;border-radius:3px;overflow:hidden}#fB{position:absolute;inset:0 auto 0 0;background:var(--acc)}#fT u{position:absolute;top:0;bottom:0;left:6.73%;width:2px;background:var(--ink)}
+#ful.low #fB{background:#ffb14a}#ful.crit #fB{background:#ff6a4d}#ful.crit #fP,#ful.crit #fS{color:#ff9a84}
+#cab{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#cab[hidden]{display:none}
+#cab text{font:13px B612,Verdana,sans-serif;fill:#e9f3ff;paint-order:stroke;stroke:#000;stroke-width:3px}
+@media(max-width:640px){#eng{top:142px;width:88px}#eng svg{width:72px}}
+</style>
+<style>
+#map{position:fixed;z-index:2;left:max(16px,2.4vw);top:150px;width:300px;padding:0;border:1px solid #57554f;border-radius:8px;overflow:hidden;background:#141413;color:var(--dim);font-size:13px;line-height:1.35;text-align:left;cursor:zoom-in}
+#map svg{display:block;width:100%;aspect-ratio:1120/630;background:url(mapa.jpg) center/100% 100%}#map span{display:block;padding:6px 10px}
+#map text{fill:#fff;paint-order:stroke;stroke:#000;stroke-width:10px;font:48px B612,Verdana,sans-serif}
+body.cb #map{left:auto;right:max(16px,2.4vw);top:365px;width:200px}body.cb #map span{display:none}
+#map.big,body.cb #map.big{z-index:3;left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:min(94vw,1100px,130vh);cursor:zoom-out}#map.big text{font-size:20px;stroke-width:5px}#map.big span{display:block}
+@media(max-width:700px){#map{width:230px;top:172px}body.cb #map:not(.big){left:12px;right:auto;top:410px;width:104px}}
+</style>
+<button id="map" hidden aria-label="Mapa del sitio con la posición del Eagle. Pulsa para ampliar o reducir"><svg viewBox="-300 -280 1120 630"><path id="mT" fill="none" stroke="#8fcbff" stroke-width="4" stroke-dasharray="14 10"/><path id="mF" fill="none" stroke="#ffb14a" stroke-width="5"/><text x="-60" y="62">Eagle real</text><text x="475" y="-15">West</text><g id="mD"><circle r="15" fill="#8fcbff" stroke="#04121f" stroke-width="4"/></g></svg><span>Foto real desde órbita, con el Eagle y su sombra. NASA/GSFC/Arizona State University</span></button>
+<svg id="cab" hidden aria-hidden="true"></svg>
+<style>#film{position:fixed;z-index:1;background:#000}#fcap{position:fixed;z-index:2;margin:0;font-size:13px;line-height:1.3;color:var(--dim)}</style>
+<video id="film" hidden muted playsinline preload="auto" aria-label="Película original del alunizaje"></video><p id="fcap" hidden>Película original de 1969 (NASA, extracto de GoneToPlaid) y simulación</p>
+<audio id="rad" preload="none"></audio>
+<div id="eng"><svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-18-34H18L34-18V18L18 34H-18L-34 18V-18Z" fill="#1d1d1c" stroke="#6b6964"/><path d="M-6-40H6L0-47Z" fill="#b9b6af"/><circle r="17" fill="none" stroke="#6b6964"/><circle id="eM" r="8" fill="#8fcbff"/><g id="eQ"></g></svg><span id="engw">motor</span> <b id="eP">0 %</b><div id="ful" role="meter" aria-label="Combustible restante" aria-valuemin="0" aria-valuemax="15"><span><span id="fuw">combustible</span> <b id="fP">–</b></span><div id="fT"><i id="fB"></i><u></u></div><span id="fS"></span></div></div>
+<p id="load">Levantando el terreno…</p>
+
+<style>
+#bot{bottom:0;padding-bottom:14px;padding-top:60px;background:linear-gradient(transparent,rgba(0,0,0,.72) 45%)}
+#say{margin:0 0 10px;min-height:3em;display:flex;flex-direction:column;justify-content:flex-end;font-size:clamp(16px,1.7vw,20px);max-width:60ch}
+#say em,#say i{font-size:14px;color:var(--dim);font-style:italic}body:not(.fl) #say{min-height:4.6em}#say b{color:var(--acc);font-weight:400;font-size:14px}
+#bar{position:relative;height:44px}
+#t{position:absolute;inset:0;width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+#t::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--acc) var(--p),#6b6964 var(--p));border-radius:2px}
+#t::-moz-range-track{height:4px;background:linear-gradient(90deg,var(--acc) var(--p),#6b6964 var(--p));border-radius:2px}
+#t::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--ink)}
+#t::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row button{min-height:44px;padding:0 14px;background:var(--panel);border:1px solid #57554f;border-radius:6px;cursor:pointer;font-size:14px}
+.row button:hover{border-color:var(--ink)}
+.row button[aria-pressed=true]{background:var(--ink);color:#111;border-color:var(--ink)}
+#play{min-width:92px;background:var(--acc);color:#04121f;border-color:var(--acc);font-weight:700}
+#clk{font-variant-numeric:tabular-nums;font-size:14px;color:var(--dim);margin-inline:4px}
+.gap{flex:1}
+#man{border-color:var(--acc)}
+#fly{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:12px}#fly[hidden],[hidden]{display:none!important}
+#rod{display:grid;gap:6px;font-size:14px;text-align:center;pointer-events:auto}#rod button{min-height:48px;padding:0 12px;background:var(--panel);border:1px solid #57554f;border-radius:6px;cursor:pointer;font-size:14px;touch-action:manipulation;user-select:none}
+#mid{flex:1;text-align:center;font-size:14px;color:var(--dim)}#mid p{margin:4px 0}#fu{color:var(--ink);font-size:16px}
+#stick{position:relative;width:132px;height:132px;flex:none;border-radius:50%;background:var(--panel);border:1px solid #57554f;pointer-events:auto;touch-action:none;cursor:grab}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--acc)}
+#stick u{position:absolute;inset:12px;border-radius:50%;border:1px dashed #57554f}
+body.cb #bot{background:none}body.fl #say{min-height:0}body.fl #say span{width:fit-content;background:var(--panel);border-radius:6px;padding:6px 12px}
+@media(max-width:700px){body.cb #where{display:none}body.cb #eng{top:300px}}
+#card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);overflow-y:auto;background:#141413;border:1px solid #57554f;border-radius:8px;padding:22px 24px}
+#card h2{margin:0 0 8px;font-size:23px;line-height:1.15}#card p{margin:0 0 10px;font-size:15px}#card .row{margin-top:14px}
+@media(max-width:640px){#keys{display:none}#stick{width:116px;height:116px}#card{padding:18px}}
+@media(max-width:640px){.gap{flex-basis:100%;height:0}#cams{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;width:100%}#cams button{flex:none}#tel dd{font-size:15px}#tel dd.big{font-size:21px}}
+</style>
+<footer id="bot" class="ui">
+<p id="say" aria-live="off"></p>
+<div id="fly" hidden><div id="rod"><button id="up">Baja más lento</button><span><span id="rodw">orden:</span> <b id="rv">–</b></span><button id="dn">Baja más rápido</button></div><div id="mid"><p id="keys">Flechas: inclinar. W y S: ritmo de bajada. A y D: girar.</p></div><div id="stick" aria-label="Palanca de inclinación: arrastra"><i></i><u></u></div></div>
+<div id="bar"><input id="t" type="range" min="13" max="256.5" step="0.1" aria-label="Momento del descenso"></div>
+<div class="row"><button id="play">Pausa</button><button id="man">Pilotar tú</button><button id="ini">Desde 900 m</button><button id="snd" aria-pressed="false">Sonido: no</button><button id="spd" aria-label="Velocidad de reproducción">1×</button><button id="jet">Ocultar chorros</button><button id="mp" aria-expanded="false">Ver mapa</button><span id="clk"></span><span class="gap"></span><div class="row" id="cams"></div></div>
+</footer>
+
+<style>
+#notes{position:fixed;inset:0 0 0 auto;width:min(440px,100%);background:#141413;padding:22px 24px 40px;overflow-y:auto;border-left:1px solid #3a3935}
+#notes[hidden]{display:none}#notes h2{font-size:21px;margin:0 0 12px;line-height:1.15;padding-right:90px}#notes h3{font-size:16px;margin:20px 0 4px;color:var(--acc)}#notes p{margin:0 0 8px;font-size:15px}
+#notes a{color:var(--acc)}#notes>button{position:absolute;top:14px;right:16px;min-height:44px;padding:0 12px;background:none;border:1px solid #57554f;border-radius:6px;cursor:pointer}
+</style>
+<section id="card" hidden aria-live="polite"></section>
+<aside id="notes" hidden aria-label="Qué es real y qué es aproximado"><button id="cls">Cerrar</button>
+<div id="nt"><h2>Lo que habrías visto</h2>
+<h3>Silencio total</h3><p>Sin aire no hay sonido: allí no habrías oído nada. Como mucho, notarías el suelo vibrar bajo las botas al final. Lo que suena es la radio original de 1969, que solo te habría llegado con un receptor. Quítala con «Sonido». Está en inglés, suena solo en la grabación y se calla a 4×.</p>
+<h3>Casi ninguna llama</h3><p>El motor quemaba Aerozine 50 y tetróxido de nitrógeno. En el vacío, ese chorro se expande y es casi invisible: solo brilla el interior de la tobera.</p><p>Los chorros azules son una ayuda visual: así sabes qué motor empuja y cuánto. Quítalos con «Ocultar chorros» para ver la escena real.</p>
+<h3>Qué salía de los motores</h3><p>Gas muy caliente, no aire, a unos 3 km por segundo. Un <a href="https://doi.org/10.1126/science.166.3906.733">análisis publicado en Science en 1969</a> encontró sobre todo amoniaco, agua, óxidos de carbono y de nitrógeno, y oxígeno. Los 16 propulsores pequeños usaban los mismos líquidos, que arden solos al tocarse.</p>
+<h3>Polvo que no hace nubes</h3><p>Sale en láminas rasas y rectas, a cientos de metros por segundo, y desaparece casi al instante cuando se apaga el motor. A 50 metros te habría acribillado: no era un buen sitio para estar.</p>
+<h3>Cielo negro sin estrellas</h3><p>El Sol estaba bajo, a unos 11° sobre el este, y el suelo deslumbraba. La Tierra colgaba a unos 66° de altura hacia el oeste, iluminada en algo más de la mitad. Arrastra hacia arriba para encontrarla.</p>
+<h3>De dónde salen los datos</h3><p>Durante casi dos minutos, de las 102:43:09 a las 102:45:01, la posición está medida: se encajó la película de la ventana de Aldrin con el relieve real, un fotograma cada dos segundos. Los giros de la nave se midieron cada medio segundo, desde el principio de la grabación; antes de las 102:43:09, siguiendo el horizonte y el movimiento del suelo. El equipo de la cámara LROC <a href="https://www.lroc.asu.edu/images/1115">hizo antes una reconstrucción parecida</a>; esta es independiente. El resto sigue las lecturas que Aldrin fue cantando, con su hora, según la <a href="https://www.nasa.gov/history/alsj/a11/a11.landing.html">transcripción comentada de la NASA</a>. Entre lectura y lectura se interpola. Los subtítulos siguen el audio frase a frase, con la hora sacada de la propia grabación y el texto contrastado con esa transcripción; donde la voz casi no se oye, manda la transcripción. En cursiva, lo que Armstrong dijo dentro de la cabina y no se oye en la radio.</p><p>La película y el audio vienen del <a href="https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/video11.html">Apollo Lunar Surface Journal</a>. El audio une dos grabaciones en un silencio, justo antes del contacto. La copia digital va un 3,5 % lenta, así que la película y la radio se aceleran un poco para seguir la hora oficial. La altura medida sale unos 6 m por debajo de la que cantaba Aldrin.</p>
+<h3>El terreno es el de verdad</h3><p>El relieve sale de los datos de la sonda LRO: el <a href="https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_APOLLO11">modelo LROC NAC del sitio</a>, a 2 m por píxel, y más allá de esa franja, <a href="https://imbrium.mit.edu/DATA/SLDEM2015/">SLDEM2015</a>, a unos 60 m, que es mucho más suave.</p><p>El detalle de entre 1 y 15 m, cerca del Eagle y de West, está deducido de las sombras de la foto de 0,5 m por píxel. Unas 1.180 rocas grandes se han localizado en esa foto de forma automática, así que puede haber errores. El módulo, su sombra y el equipo que dejaron se han borrado del suelo.</p><p>Imágenes: NASA/GSFC/Arizona State University.</p>
+<h3>Lo aproximado</h3><p>La trayectoria antes y después del tramo medido, y el rumbo exacto de la nave, que se ha ajustado al giro final de unos 13° a la izquierda. En los últimos 40 segundos el polvo tapa el suelo en la película. Las piedras pequeñas, los cráteres de menos de un metro y los de fuera de la zona fotografiada son inventados, y el módulo es un modelo simplificado.</p><p>En la grabación, la potencia del motor se calcula a partir del movimiento y una masa aproximada, y los disparos de los propulsores son ilustrativos.</p>
+<h3>La barra de combustible</h3><p>Muestra lo que quedaba para bajar, según creían la tripulación y Houston. La barra llena es el 15 % del depósito. Parte del 8 % que cantó Aldrin, de la luz de aviso al 5,6 % y de la cuenta atrás de Houston; antes de las 102:44:00 es una estimación. Los segundos son al ritmo del final de la bajada. La raya blanca marca los últimos 20 segundos: alunizar o abortar.</p><p>En realidad quedaba más: el combustible se movía dentro de los tanques y encendió el aviso casi 30 segundos antes de tiempo.</p>
+<h3>Cuando pilotas tú</h3><p>El reparto es el de la fase final: tú inclinas la nave y fijas el ritmo de bajada en pasos de 1 pie por segundo, y el ordenador ajusta el motor. Los giros son más ágiles que los reales, y el combustible es una estimación.</p>
+</div>
+<template id="ntEn"><h2>What you would have seen</h2>
+<h3>Total silence</h3><p>With no air there is no sound: you would have heard nothing. At most you would feel the ground shake under your boots at the end. What you hear here is the original 1969 radio, which you would only have picked up with a receiver. Turn it off with “Sound”. It plays only with the recording, and goes quiet at 4×.</p>
+<h3>Almost no flame</h3><p>The engine burned Aerozine 50 and nitrogen tetroxide. In a vacuum that jet spreads out and is almost invisible: only the inside of the nozzle glows.</p><p>The blue jets are a visual aid that shows which engine is pushing, and how hard. Remove them with “Hide jets” to see the real scene.</p>
+<h3>What came out of the engines</h3><p>Very hot gas, not air, at about 3 km per second. An <a href="https://doi.org/10.1126/science.166.3906.733">analysis published in Science in 1969</a> found mostly ammonia, water, carbon and nitrogen oxides, and oxygen. The 16 small thrusters used the same liquids, which ignite on contact.</p>
+<h3>Dust that makes no clouds</h3><p>It leaves in low, straight sheets at hundreds of metres per second, and vanishes almost at once when the engine stops. At 50 metres it would have sandblasted you: not a good place to stand.</p>
+<h3>A black sky without stars</h3><p>The Sun was low, about 11° above the east, and the ground was dazzling. The Earth hung about 66° up towards the west, a little over half lit. Drag upwards to find it.</p>
+<h3>Where the data comes from</h3><p>For almost two minutes, from 102:43:09 to 102:45:01, the position is measured: the film from Aldrin's window was matched to the real terrain, one frame every two seconds. The craft's turns were measured every half second from the start of the recording; before 102:43:09, by following the horizon and the motion of the ground. The LROC camera team <a href="https://www.lroc.asu.edu/images/1115">made a similar reconstruction earlier</a>; this one is independent. The rest follows the readings Aldrin called out, with their times, from <a href="https://www.nasa.gov/history/alsj/a11/a11.landing.html">NASA's annotated transcript</a>, interpolated in between. The captions follow the audio phrase by phrase, timed from the recording itself and checked against that transcript; where the voice is barely audible, the transcript decides. In italics, what Armstrong said inside the cabin, which is not heard on the radio.</p><p>The film and audio come from the <a href="https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/video11.html">Apollo Lunar Surface Journal</a>. The audio joins two recordings at a pause just before contact. The digital copy runs 3.5% slow, so the film and radio are sped up slightly to follow the official time. The measured altitude comes out about 6 m below the one Aldrin called out.</p>
+<h3>The terrain is the real one</h3><p>The relief comes from the LRO probe: the <a href="https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_APOLLO11">LROC NAC model of the site</a>, at 2 m per pixel, and beyond that strip <a href="https://imbrium.mit.edu/DATA/SLDEM2015/">SLDEM2015</a>, at about 60 m, which is much smoother.</p><p>Detail between 1 and 15 m, near Eagle and West crater, is inferred from the shadows in the 0.5 m per pixel photo. About 1,180 large rocks were located automatically in that photo, so there may be errors. The module, its shadow and the equipment left behind were removed from the ground.</p><p>Images: NASA/GSFC/Arizona State University.</p>
+<h3>What is approximate</h3><p>The path before and after the measured stretch, and the exact heading, which was adjusted to the final turn of about 13° to the left. In the last 40 seconds dust hides the ground in the film. The small stones, the craters under one metre and those outside the photographed area are invented, and the module is a simplified model.</p><p>In the recording, engine power is worked out from the motion and an approximate mass, and the thruster firings are illustrative.</p>
+<h3>The fuel bar</h3><p>It shows what was left for the descent, as the crew and Houston believed at the time. A full bar is 15% of the tank. It is built from Aldrin's 8% call, the warning light at 5.6% and Houston's countdown; before 102:44:00 it is an estimate. The seconds assume the burn rate of the final descent. The white line marks the last 20 seconds: land or abort.</p><p>There was really more left: fuel sloshing in the tanks set off the warning almost 30 seconds early.</p>
+<h3>When you fly</h3><p>The split is that of the final phase: you tilt the craft and set the descent rate in steps of 1 foot per second, and the computer adjusts the engine. It turns faster than the real one, and the fuel is an estimate.</p></template>
+</aside>
+
+<script src="vendor/three-0.160.0.min.js"></script>
+<script>
+{
+const EN={"No se ha podido cargar el motor 3D. Recarga la página.":"The 3D engine could not be loaded. Reload the page.",
+"Este navegador no tiene WebGL activo, y la simulación lo necesita.":"This browser does not have WebGL enabled, and the simulation needs it.",
+"Cargando el relieve real de la zona… ":"Loading the real terrain… ",
+" de 4":" of 4",
+"No se ha podido cargar el relieve. Recarga la página.":"The terrain could not be loaded. Reload the page.",
+"De pie, a 55 m":"Standing, 55 m away",
+"De pie al sur del punto de alunizaje. El Eagle viene del este, con el Sol a la espalda.":"Standing south of the landing spot. Eagle comes from the east, with the Sun behind it.",
+"De frente":"Head-on",
+"De pie al oeste, mirando al Sol. Verás la nave a contraluz.":"Standing to the west, facing the Sun. You see the craft backlit.",
+"Cráter West":"West crater",
+"En el borde sur del cráter que Armstrong decidió esquivar, a medio kilómetro del punto final.":"On the south rim of the crater Armstrong chose to avoid, half a kilometre from the landing spot.",
+"Volando al lado":"Flying alongside",
+"Fuera de la nave, volando con ella. Arrastra para rodearla.":"Outside the craft, flying with it. Drag to go around it.",
+"Cabina":"Cabin",
+"Dentro de la cabina. La escala del cristal marca los grados hacia abajo.":"Inside the cabin. The scale on the glass shows degrees below straight ahead.",
+"Película":"Film",
+"La película que grabó la cámara de la ventana de Aldrin y, al lado, la simulación desde el mismo punto.":"The film shot from Aldrin's window and, beside it, the simulation from the same point.",
+"Cargando la película…":"Loading the film…",
+"No se ha podido cargar la película. Recarga la página.":"The film could not be loaded. Reload the page.",
+"Película original de 1969 (NASA, extracto de GoneToPlaid) y simulación":"Original 1969 film (NASA, extract by GoneToPlaid) and simulation",
+"Quitar mapa":"Hide map",
+"Ver mapa":"Show map",
+"Ocultar chorros":"Hide jets",
+"Ver chorros":"Show jets",
+"Dejar los mandos":"Hand back control",
+"Pilotar tú":"Fly it yourself",
+"Pausa":"Pause",
+"Repetir":"Replay",
+"Seguir":"Play",
+"Sonido: sí":"Sound: on",
+"Sonido: no":"Sound: off",
+"<h2>Con la radio original de 1969</h2><p>Oirás a Armstrong, a Aldrin y a Houston durante el descenso.</p>":"<h2>With the original 1969 radio</h2><p>You will hear Armstrong, Aldrin and Houston during the descent.</p>",
+"Empezar con sonido":"Start with sound",
+"Empezar sin sonido":"Start without sound",
+"Cargando…":"Loading…",
+"Sin sonido":"No sound",
+"<h2>Toma los mandos</h2><p>El ordenador ajusta el motor. Tú decides dos cosas: cuánto se inclina la nave y a qué ritmo baja.</p><p><b>Para frenar, tira de la palanca hacia atrás</b> (flecha abajo): la nave se echa atrás y el motor empuja en contra. Para avanzar, hacia delante. Al soltarla, se queda como esté.</p><p>Toca suelo a menos de 1 m/s de lado y sin cráteres ni rocas debajo. El círculo azul marca hacia dónde vas.</p>":"<h2>Take the controls</h2><p>The computer adjusts the engine. You decide two things: how far the craft tilts and how fast it descends.</p><p><b>To brake, pull the stick back</b> (down arrow): the craft leans back and the engine pushes against your motion. Push forward to speed up. When you let go, it holds its tilt.</p><p>Touch down at less than 1 m/s sideways, with no craters or rocks underneath. The blue circle shows where you are heading.</p>",
+"Desde 120 m, como Armstrong":"From 120 m, like Armstrong",
+"Práctica desde 32 m":"Practice from 32 m",
+"Ahora no":"Not now",
+"Bajabas demasiado rápido.":"You were descending too fast.",
+"Llegaste con demasiada velocidad de lado, y las patas se clavan.":"You arrived with too much sideways speed, and the legs dug in.",
+"El suelo tenía demasiada pendiente.":"The ground was too steep.",
+"La nave llegó demasiado inclinada.":"The craft was tilted too far.",
+"Una pata cayó sobre una roca grande.":"One leg came down on a large rock.",
+"Te has estrellado":"You crashed",
+"Estás en el suelo, pero dañado":"You are down, but damaged",
+"Alunizaje perfecto":"Perfect landing",
+"Has alunizado":"You have landed",
+"Suave, recto y en buen sitio.":"Gentle, upright and in a good spot.",
+"La nave aguanta y podrías volver a despegar.":"The craft held up and you could take off again.",
+"Bajada al tocar":"Descent at touchdown",
+"De lado":"Sideways",
+"Pendiente":"Slope",
+"Combustible":"Fuel",
+"agotado":"empty",
+"Armstrong tocó a unos 0,5 m/s de bajada y 0,6 de lado.":"Armstrong touched down at about 0.5 m/s descending and 0.6 sideways.",
+"Otra vez":"Try again",
+"Verla desde fuera":"See it from outside",
+"Volver a la grabación":"Back to the recording",
+"Motor parado.":"Engine stopped.",
+"Sin combustible.":"Out of fuel.",
+"Luz de contacto.":"Contact light.",
+"Bajas muy rápido: pulsa «Baja más lento».":"Descending too fast: press “Descend slower”.",
+"Quedan menos de 30 segundos. Baja ya.":"Under 30 seconds left. Get down now.",
+"Te vas hacia la derecha: inclina al otro lado.":"Drifting right: tilt the other way.",
+"Te vas hacia la izquierda: inclina al otro lado.":"Drifting left: tilt the other way.",
+"Vas rápido para esta altura: tira hacia atrás.":"Too fast for this height: pull back.",
+"Vas hacia atrás: empuja un poco hacia delante.":"Moving backwards: push forward a little.",
+"Casi parado: endereza la nave.":"Almost stopped: level the craft.",
+"Pasa de largo el cráter grande y sus rocas.":"Fly past the big crater and its rocks.",
+"Estás quieto. Baja a 1 m/s.":"You are hovering. Descend at 1 m/s.",
+"El polvo tapa el suelo. Mantén la nave recta.":"Dust hides the ground. Keep the craft level.",
+"Busca un sitio llano y ve frenando.":"Look for a flat spot and start braking.",
+"Ayuda":"Help",
+", por radio":", by radio",
+"Armstrong, dentro de la cabina":"Armstrong, inside the cabin",
+"Comentarista de la NASA":"NASA commentator",
+"a ti":"from you",
+"inclinada":"tilted"},
+FIX={"h1": "Eagle reaches the Moon", "#info": "What's real, what isn't", "#tel dt:nth-of-type(1)": "altitude", "#tel dt:nth-of-type(2)": "descending", "#tel dt:nth-of-type(3)": "moving", "#map span": "Real photo from orbit, showing Eagle and its shadow. NASA/GSFC/Arizona State University", "#map text": "Real Eagle", "#engw": "engine", "#fuw": "fuel", "#up": "Descend slower", "#rodw": "commanded:", "#dn": "Descend faster", "#keys": "Arrows: tilt. W and S: descent rate. A and D: turn.", "#ini": "From 900 m", "#cls": "Close"},
+ARIA={"#stage": "3D view of the lunar module Eagle descending over the Sea of Tranquility", "#map": "Map of the site with Eagle's position. Press to enlarge or shrink", "#film": "Original film of the landing", "#stick": "Tilt stick: drag", "#ful": "Fuel remaining", "#t": "Moment of the descent", "#lng": "Language", "#spd": "Playback speed", "#notes": "What is real and what is approximate"};
+/* Idioma: inglés por defecto; #es o la última elección abren en español */
+let lang='en';try{lang=localStorage.getItem('idioma')||'en'}catch(e){}if(location.hash=='#en')lang='en';else if(location.hash=='#es')lang='es';
+const L=t=>lang=='en'?EN[t]??t:t,ORI={};
+function fixed(){const en=lang=='en',q=x=>document.querySelector(x);document.documentElement.lang=lang;document.title=en?'Apollo 11 from the ground':'Apolo 11 desde el suelo';
+ for(const k in FIX){ORI[k]??=q(k).textContent;q(k).textContent=en?FIX[k]:ORI[k]}for(const k in ARIA){ORI['a'+k]??=q(k).getAttribute('aria-label');q(k).setAttribute('aria-label',en?ARIA[k]:ORI['a'+k])}
+ ORI.nt??=document.getElementById('nt').innerHTML;document.getElementById('nt').innerHTML=en?document.getElementById('ntEn').innerHTML:ORI.nt;document.querySelectorAll('#lng button').forEach(b=>b.setAttribute('aria-pressed',b.lang==lang))}
+fixed();
+if(lang=='en')document.getElementById('load').textContent='Raising the terrain…';
+const $=i=>document.getElementById(i),FT=.3048,rad=Math.PI/180,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),ss=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
+/* ---------- Datos del descenso. T = segundos desde 102:42:00 ---------- */
+const ALT=[[13,3000],[24,2000],[37,1000],[61,750],[67,700],[71,600],[76,540],[86,400],[93,350],[95,330],[106,300],[127,250],[136,220],[144,200],[151,160],[160,120],[165,100],[174,75],[197,40],[201,30],[205,20],[220,5.6],[222.5,0],[260,0]];
+// T = segundos desde las 102:42:00, hora oficial. La copia digital de la película y de la radio va un 3,5 % lenta:
+// tiempo de grabación = TF(T), ajustado con 30 frases reconocidas en el audio (error típico 0,4 s).
+const TF=t=>2.368+1.0349*t,TFK=1.0349;
+// Posición sacada de la película entre T=69 y T=181.3 (encaje con el relieve LROC); antes y después se prolonga con las lecturas de Aldrin.
+// x = este, y = altura, z = sur, en metros desde el punto final; ángulos en grados.
+const TR={x:[[9.2,3778.6],[15.2,3325.4],[21.2,2920.3],[27.2,2573.7],[33.2,2278.7],[39.2,2032.3],[45.2,1812.5],[51.2,1613.2],[57.2,1434.1],[63.2,1274.6],[69.2,1128.28],[73.1,1031.26],[76.9,946.77],[80.8,868.66],[84.7,793.92],[88.5,721.49],[92.4,651.07],[96.3,582.6],[100.1,516.28],[104.0,452.64],[107.9,392.61],[111.7,337.32],[115.6,287.92],[119.5,245.36],[123.3,210.12],[127.2,182.05],[131.1,160.12],[134.9,142.52],[138.8,127.59],[142.7,114.53],[146.5,103.05],[150.4,92.71],[154.2,82.75],[158.1,72.35],[162.0,61.4],[165.8,50.38],[169.7,40.13],[173.6,31.45],[177.4,24.81],[181.3,19.99],[190,13.19],[198,8.79],[206,4.6],[213,1.6],[220.5,0.0],[260,0.0]],
+y:[[9.2,914.4],[15.2,853.0],[21.2,686.7],[27.2,534.2],[33.2,393.5],[39.2,296.1],[45.2,273.9],[51.2,251.7],[57.2,229.6],[63.2,208.8],[69.2,179.29],[73.1,157.9],[76.9,138.41],[80.8,121.86],[84.7,108.6],[88.5,98.48],[92.4,91.04],[96.3,85.64],[100.1,81.63],[104.0,78.52],[107.9,76.04],[111.7,74.07],[115.6,72.53],[119.5,71.24],[123.3,69.87],[127.2,68.11],[131.1,65.65],[134.9,62.33],[138.8,58.11],[142.7,53.09],[146.5,47.45],[150.4,41.45],[154.2,35.46],[158.1,29.87],[162.0,25.1],[165.8,21.52],[169.7,19.28],[173.6,18.26],[177.4,17.92],[181.3,17.19],[197,12.2],[201,9.1],[205,6.1],[219.6,1.7],[222.5,0],[260,0]],
+z:[[9.2,-205.4],[15.2,-183.7],[21.2,-164.4],[27.2,-147.8],[33.2,-133.8],[39.2,-122.0],[45.2,-111.5],[51.2,-101.9],[57.2,-93.2],[63.2,-85.5],[69.2,-78.35],[73.1,-73.18],[76.9,-69.32],[80.8,-66.27],[84.7,-63.85],[88.5,-60.01],[92.4,-55.88],[96.3,-52.2],[100.1,-48.79],[104.0,-45.16],[107.9,-40.92],[111.7,-35.96],[115.6,-30.55],[119.5,-25.36],[123.3,-20.92],[127.2,-16.9],[131.1,-12.75],[134.9,-9.1],[138.8,-6.93],[142.7,-5.93],[146.5,-3.87],[150.4,-2.06],[154.2,-2.82],[158.1,-4.44],[162.0,-5.85],[165.8,-7.53],[169.7,-9.83],[173.6,-11.72],[177.4,-11.64],[181.3,-10.56],[190,-9.3],[198,-7.18],[206,-4.44],[213,-1.8],[220.5,-0.0],[260,-0.0]]},
+// giros medidos cada 0,5 s de película, de TF=13 a TF=190; TAIL los prolonga hasta el suelo
+ANG={yaw:[-90.1,-90.1,-90.2,-90.2,-90.2,-90.2,-90.2,-90.1,-90.2,-90.2,-90.2,-90.2,-90.3,-90.3,-90.4,-90.4,-90.4,-90.4,-90.5,-90.5,-90.6,-90.6,-90.7,-90.7,-90.8,-90.8,-90.8,-90.8,-90.8,-90.9,-90.9,-91.0,-91.1,-91.1,-91.2,-91.4,-91.4,-91.2,-91.2,-91.6,-90.8,-90.3,-90.2,-90.1,-89.3,-88.9,-88.7,-88.4,-88.2,-88.2,-88.1,-88.1,-88.3,-88.5,-88.5,-88.8,-88.9,-88.9,-89.1,-89.3,-89.5,-89.6,-89.7,-89.9,-90.1,-90.2,-90.4,-90.5,-90.6,-90.8,-91.1,-91.2,-91.2,-91.0,-90.8,-90.7,-90.5,-90.3,-90.2,-90.1,-90.1,-90.2,-90.3,-90.4,-90.4,-90.3,-90.1,-90.2,-90.1,-90.1,-89.8,-89.8,-89.8,-89.9,-90.0,-90.1,-90.0,-90.1,-90.2,-90.3,-90.3,-90.3,-90.2,-90.3,-90.3,-90.4,-90.5,-90.6,-90.6,-90.6,-90.6,-90.8,-90.8,-90.9,-90.9,-90.9,-90.9,-91.1,-91.2,-91.3,-91.1,-90.9,-90.8,-90.8,-91.0,-91.0,-90.7,-90.4,-90.4,-90.4,-90.4,-90.3,-90.2,-90.0,-89.9,-89.8,-89.6,-89.5,-89.4,-89.3,-89.2,-89.1,-89.1,-89.2,-89.2,-89.1,-88.9,-88.8,-88.8,-88.7,-88.6,-88.4,-88.2,-88.1,-88.1,-88.0,-87.8,-87.7,-87.6,-87.5,-87.4,-87.3,-87.2,-87.2,-87.1,-87.0,-86.9,-86.8,-86.8,-86.7,-86.6,-86.5,-86.5,-86.5,-86.6,-86.7,-86.8,-86.8,-86.9,-86.9,-87.0,-87.0,-87.0,-87.1,-87.2,-87.2,-87.3,-87.3,-87.4,-87.4,-87.4,-87.4,-87.5,-87.6,-87.8,-87.9,-88.0,-88.0,-88.0,-87.9,-87.8,-87.7,-87.7,-87.6,-87.8,-87.7,-87.8,-87.8,-87.9,-87.7,-87.8,-87.8,-88.1,-88.0,-88.2,-88.2,-88.3,-88.3,-88.4,-88.3,-88.3,-88.4,-88.5,-88.7,-88.6,-88.7,-88.8,-88.8,-88.9,-89.0,-89.1,-89.3,-89.4,-89.5,-89.5,-89.6,-89.7,-89.8,-89.9,-90.0,-90.1,-90.1,-90.2,-90.3,-90.4,-90.4,-90.4,-90.4,-90.5,-90.5,-90.6,-90.6,-90.5,-90.5,-90.5,-90.5,-90.4,-90.4,-90.4,-90.3,-90.3,-90.2,-90.1,-90.1,-90.1,-90.0,-89.9,-89.8,-89.8,-89.7,-89.7,-89.6,-89.6,-89.5,-89.5,-89.4,-89.4,-89.4,-89.4,-89.4,-89.5,-89.5,-89.5,-89.7,-89.7,-89.8,-89.9,-89.9,-90.0,-90.1,-90.1,-90.2,-90.2,-90.1,-90.0,-89.8,-89.6,-89.4,-89.3,-89.2,-89.0,-88.8,-88.7,-88.6,-88.5,-88.4,-88.4,-88.5,-88.6,-88.5,-88.5,-88.5,-88.5,-88.5,-88.5,-88.4,-88.3,-88.3,-88.4,-88.4,-88.3,-88.3,-88.3,-88.4,-88.5,-88.6,-88.4,-88.3,-88.2,-88.2,-87.9,-87.7,-87.4,-87.5,-87.7,-87.9,-87.5,-87.1,-86.9,-86.8,-86.7,-86.7,-86.8,-86.8,-86.6,-86.4,-86.2,-85.9,-85.6,-85.5,-85.5,-85.7,-85.5,-85.3,-85.1],
+pit:[36.3,36.4,36.3,36.1,35.8,35.7,35.7,35.4,34.8,34.2,33.9,33.6,33.2,32.8,32.6,32.8,33.1,33.3,33.4,33.6,33.9,34.3,34.3,34.0,33.7,33.6,33.5,33.1,32.7,32.4,32.3,32.2,31.9,31.5,31.2,31.2,31.2,31.1,30.9,30.7,30.4,30.4,30.5,30.4,30.2,30.3,30.6,30.7,30.6,30.3,30.1,29.9,29.6,28.9,28.0,27.3,27.0,26.7,26.3,25.8,25.6,25.6,25.6,25.5,25.3,25.1,25.1,25.2,25.3,25.2,25.1,25.1,25.2,25.5,25.9,26.3,27.1,28.0,28.2,27.3,26.1,24.8,23.6,22.6,21.9,21.7,21.8,21.9,22.1,22.4,22.7,23.0,23.3,23.3,23.2,23.1,23.0,22.6,22.2,21.8,21.4,21.0,20.6,20.0,19.6,19.2,18.9,18.5,18.3,18.2,18.4,18.5,18.6,18.7,18.7,18.6,18.6,18.4,18.2,17.8,17.6,17.4,17.3,17.2,17.1,16.9,16.7,16.6,16.5,16.4,16.2,16.1,15.9,15.8,15.8,15.8,15.7,15.5,15.4,15.4,15.3,15.2,14.7,13.1,11.4,10.6,9.2,7.1,5.3,3.9,3.7,3.9,4.0,4.0,4.0,4.2,4.5,4.9,5.0,4.8,4.6,4.5,4.6,4.7,4.7,4.6,4.4,4.4,4.6,4.7,4.8,4.7,4.6,4.7,4.9,5.1,5.3,5.2,5.1,5.1,5.2,5.5,5.7,5.8,5.8,5.7,5.9,6.1,6.4,6.6,6.5,6.3,6.1,6.0,6.0,5.9,5.7,5.8,6.7,8.0,8.9,9.8,10.2,10.5,10.5,11.0,11.1,11.2,11.6,13.0,13.5,13.6,13.6,13.8,13.8,14.0,13.9,14.0,13.9,14.1,14.4,14.4,14.4,14.3,14.2,14.2,14.1,14.2,14.2,14.0,14.0,13.9,13.9,13.9,13.9,14.0,14.0,14.0,14.1,14.2,14.3,14.4,14.4,14.4,14.4,14.2,13.2,11.0,9.3,8.5,7.4,5.8,3.9,3.2,3.5,4.0,4.3,4.5,4.6,4.7,4.8,5.0,5.0,4.8,4.6,4.4,4.4,4.5,4.7,4.7,4.6,4.4,4.4,4.5,4.7,4.8,4.9,4.9,4.9,4.9,4.9,4.9,5.0,5.0,5.0,4.8,4.1,2.3,0.4,-0.2,-0.4,-0.9,-1.9,-2.2,-2.0,-1.7,-1.6,-1.6,-1.9,-2.2,-2.3,-1.7,-1.0,-0.7,-0.8,-1.0,-1.1,-1.0,-0.7,-0.5,-0.3,-0.4,-0.3,0.2,1.7,3.0,3.5,3.1,2.7,2.3,2.0,1.9,2.3,2.1,1.8,1.6,1.6,1.6,1.6,1.2,1.0,1.2,2.2,3.2,3.9,3.9,3.9,3.9,3.9,3.9,3.9,4.0,4.0,4.0,4.0,4.3,4.5,4.7,5.2,5.2,5.0,4.8,4.6,4.4,4.3],
+roll:[2.5,2.5,2.3,2.2,2.2,2.2,2.1,2.0,2.2,2.6,2.8,2.9,3.0,3.2,3.3,3.3,3.1,2.8,2.8,2.8,2.8,2.7,2.7,3.0,3.5,3.8,4.0,4.1,4.3,4.4,4.5,4.5,4.4,4.2,4.0,3.9,3.4,2.7,2.2,2.2,0.9,0.1,0.0,0.2,-0.2,-0.2,-0.1,-0.1,-0.2,-0.2,-0.2,-0.4,-0.6,-0.8,-1.1,-1.1,-1.1,-1.3,-1.2,-1.0,-0.6,-0.3,-0.2,-0.1,0.0,0.2,0.4,0.4,0.4,0.4,0.4,0.5,0.6,0.4,-0.0,-0.4,-0.5,-0.5,-0.6,-0.8,-0.9,-0.8,-0.6,-0.7,-0.8,-0.8,-0.6,-0.4,-0.2,-0.1,-0.1,0.0,0.1,0.2,0.1,0.0,-0.2,-0.1,0.0,0.3,0.5,0.6,0.5,0.6,0.8,1.0,1.1,1.1,1.0,0.9,1.0,0.9,0.7,0.4,0.2,0.0,0.0,0.2,0.2,0.2,0.0,0.0,0.1,-0.1,-0.1,-0.1,-0.2,-0.2,-0.1,-0.0,-0.1,-0.2,-0.3,-0.2,-0.0,0.2,0.3,0.4,0.5,0.6,0.6,0.6,0.5,0.3,0.2,0.2,0.2,0.0,-0.1,-0.1,-0.2,-0.1,-0.0,0.0,-0.0,-0.2,-0.4,-0.3,-0.1,0.0,0.1,0.0,-0.0,-0.0,0.0,0.0,-0.0,-0.2,-0.2,-0.3,-0.3,-0.3,-0.3,-0.4,-0.4,-0.4,-0.4,-0.5,-0.6,-0.7,-0.7,-0.8,-0.8,-0.9,-1.0,-1.2,-1.3,-1.5,-1.7,-1.8,-1.9,-1.8,-1.8,-1.8,-1.8,-1.8,-1.7,-1.7,-1.6,-1.5,-1.5,-1.4,-1.3,-1.1,-1.0,-1.0,-1.0,-1.0,-0.9,-0.8,-0.7,-0.8,-0.6,-0.6,-0.5,-0.4,-0.3,-0.2,-0.1,-0.1,0.1,0.2,0.3,0.3,0.3,0.3,0.4,0.5,0.5,0.6,0.7,0.9,0.9,1.0,1.0,1.1,1.3,1.4,1.5,1.6,1.7,1.8,1.8,1.9,2.0,1.9,1.8,1.7,1.5,1.4,1.3,1.1,1.0,0.9,0.9,0.9,0.9,0.9,0.8,0.7,0.7,0.7,0.8,0.9,0.9,0.9,0.9,1.0,1.1,1.1,1.2,1.2,1.2,1.2,1.1,1.1,1.1,1.1,1.0,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1,-0.1,-0.5,-0.6,-0.5,-0.5,-0.5,-0.3,0.4,0.9,1.4,2.1,2.4,2.5,2.7,2.8,3.0,3.1,3.1,3.0,2.8,2.4,1.5,1.0,0.7,0.5,0.2,0.1,0.1,0.0,-0.1,-0.2,-0.4,-0.6,-0.9,-1.0,-0.9,-1.0,-1.4,-1.7,-2.2,-2.7,-3.6,-4.2,-4.4,-4.4,-4.4,-4.1,-3.7,-3.4,-3.4,-3.3,-3.3,-3.3,-3.4,-3.5,-3.3,-3.2,-3.3,-3.3,-3.3,-3.3,-3.2,-2.7,-1.2,-0.2,0.2,0.6,1.0]},
+TAIL={"yaw":[[181.3,-85.1],[198,-80],[206,-76],[216,-75],[222.5,-77],[260,-77]],"pit":[[181.3,4.3],[200,3],[212,2],[222.5,0],[260,0]],"roll":[[181.3,1.0],[198,0.8],[208,-1],[222.5,0],[260,0]]},
+CAMF=[[-0.99676,0.03035,-0.07452],[0.07927,0.52957,-0.84455],[-0.01383,0.84772,0.53026]];
+// Subtítulos según lo que se oye. SAY: [inicio, fin (segundos de grabación, reloj TF), quién, inglés, español]
+const SAY=[[7.7,9.5,"Armstrong","Manual attitude control is good.","El control manual de actitud va bien."],
+[9.9,10.8,"Houston","Roger. Copy.","Recibido."],
+[12.2,13.0,"*","Altitude 4,200.","Altura, 4.200."],
+[13.1,15.2,"Houston","Eagle, Houston. You're Go for landing. Over.","Eagle, aquí Houston. Tenéis luz verde para alunizar. Cambio."],
+[19.0,21.8,"Aldrin","Roger. Understand. Go for landing. 3,000 feet.","Recibido. Entendido, luz verde para alunizar. 3.000 pies."],
+[22.2,23.2,"Aldrin","Program alarm.","Alarma de programa."],
+[25.4,26.3,"Aldrin","1201.","1201."],
+[26.4,27.1,"Armstrong","1201.","1201."],
+[27.2,28.9,"Houston","Roger. 1201 alarm.","Recibido. Alarma 1201."],
+[30.2,32.8,"Houston","We're Go. Same type. We're Go.","Seguimos adelante. Es del mismo tipo. Adelante."],
+[34.0,36.3,"Aldrin","2,000 feet. 2,000 feet.","2.000 pies. 2.000 pies."],
+[36.6,38.3,"Aldrin","Into the AGS. 47 degrees.","Al sistema de guiado auxiliar. 47 grados."],
+[38.4,39.2,"Houston","Roger.","Recibido."],
+[39.6,40.8,"Aldrin","47 degrees.","47 grados."],
+[44.9,47.0,"Houston","Eagle, looking great. You're Go.","Eagle, vais de maravilla. Adelante."],
+[50.2,52.0,"*","Altitude 1,600.","Altura, 1.600."],
+[55.6,58.2,"*","1,400 feet. Still looking very good.","1.400 pies. Todo sigue muy bien."],
+[61.8,63.9,"Houston","Roger. 1202. We copy it.","Recibido. 1202. La vemos."],
+[64.8,66.0,"Aldrin","35 degrees.","35 grados."],
+[67.0,70.6,"Aldrin","35 degrees. 750. Coming down at 23.","35 grados. 750. Bajando a 23."],
+[71.7,74.4,"Aldrin","700 feet, 21 down, 33 degrees.","700 pies, bajando a 21, 33 grados."],
+[75.7,78.0,"Aldrin","600 feet, down at 19.","600 pies, bajando a 19."],
+[80.2,84.2,"Aldrin","540 feet, down at… 30. Down at 15.","540 pies, bajando a… 30. Bajando a 15."],
+[90.8,95.6,"Aldrin","Okay, 400 feet, down at 9. 58 forward.","Bien, 400 pies, bajando a 9. 58 de avance."],
+[97.7,99.9,"Aldrin","350 feet, down at 4.","350 pies, bajando a 4."],
+[100.8,102.4,"Aldrin","330, three and a half down.","330, bajando a 3 y medio."],
+[107.6,111.0,"Aldrin","Okay, you're pegged on horizontal velocity.","Ojo, la aguja de velocidad horizontal está al tope."],
+[112.3,117.8,"Aldrin","300 feet, down 3½, 47 forward. Slow it up.","300 pies, bajando a 3 y medio, 47 de avance. Frénalo."],
+[118.4,124.1,"Aldrin","1½ down. Ease her down. 270.","Bajando a 1 y medio. Bájalo con suavidad. 270."],
+[124.3,125.6,"Armstrong","Okay, how's the fuel?","Bien, ¿cómo va el combustible?"],
+[126.6,128.2,"Aldrin","Eight percent.","Ocho por ciento."],
+[130.9,132.7,"Aldrin","I got the shadow out there.","Ya veo la sombra ahí fuera."],
+[133.9,137.4,"Aldrin","250, down at 2½, 19 forward.","250, bajando a 2 y medio, 19 de avance."],
+[140.2,142.2,"Aldrin","Altitude, velocity lights.","Luces de altura y velocidad."],
+[143.1,147.6,"Aldrin","3½ down, 220 feet, 13 forward.","Bajando a 3 y medio, 220 pies, 13 de avance."],
+[149.8,151.6,"Aldrin","11 forward. Coming down nicely.","11 de avance. Bajamos muy bien."],
+[151.7,153.6,"Aldrin","200 feet, 4½ down.","200 pies, bajando a 4 y medio."],
+[153.8,155.4,"Aldrin","5½ down.","Bajando a 5 y medio."],
+[158.1,160.7,"Aldrin","160 feet, 6½ down.","160 pies, bajando a 6 y medio."],
+[160.8,166.8,"Aldrin","5½ down, 9 forward. You're looking good.","Bajando a 5 y medio, 9 de avance. Vas bien."],
+[167.8,169.0,"Aldrin","120 feet.","120 pies."],
+[172.7,180.0,"Aldrin","100 feet, 3½ down, 9 forward. Five percent. Quantity light.","100 pies, bajando a 3 y medio, 9 de avance. Cinco por ciento. Luz de combustible."],
+[182.7,188.1,"Aldrin","Okay. 75 feet. And it's looking good. Down a half, 6 forward.","Bien. 75 pies, y tiene buena pinta. Bajando a medio, 6 de avance."],
+[190.5,191.7,"Houston","60 seconds.","60 segundos."],
+[192.7,193.6,"Aldrin","Light's on.","Luz encendida."],
+[195.9,198.2,"Aldrin","60 feet, down 2½.","60 pies, bajando a 2 y medio."],
+[200.6,205.6,"Aldrin","2 forward. 2 forward. That's good.","2 de avance. 2 de avance. Así está bien."],
+[205.7,209.6,"Aldrin","40 feet, down 2½. Picking up some dust.","40 pies, bajando a 2 y medio. Estamos levantando algo de polvo."],
+[210.5,213.9,"Aldrin","30 feet, 2½ down. … shadow.","30 pies, bajando a 2 y medio. … sombra."],
+[214.8,220.5,"Aldrin","4 forward. 4 forward. Drifting to the right a little. 20 feet, down a half.","4 de avance. 4 de avance. Deriva un poco a la derecha. 20 pies, bajando a medio."],
+[220.6,221.8,"Houston","30 seconds.","30 segundos."],
+[221.9,225.5,"Aldrin","Drifting forward just a little bit; that's good.","Deriva un poco hacia delante; así está bien."],
+[229.6,231.2,"Aldrin","Contact light.","Luz de contacto."],
+[233.5,235.0,"Aldrin","Okay. Engine stop.","Bien. Motor parado."],
+[235.2,236.4,"Aldrin","ACA out of detent.","Palanca fuera del punto neutro."],
+[236.5,237.4,"Armstrong","Out of detent. Auto.","Fuera del punto neutro. Automático."],
+[237.5,240.6,"Aldrin","Mode control, both auto. Descent engine command override, off.","Control de modo, los dos en automático. Mando directo del motor de descenso, apagado."],
+[241.1,242.5,"Aldrin","Engine arm, off.","Armado del motor, apagado."],
+[243.1,244.7,"Aldrin","413 is in.","413 introducido."],
+[247.4,249.6,"Houston","We copy you down, Eagle.","Os vemos en el suelo, Eagle."],
+[250.0,252.6,"Armstrong","Houston…","Houston…"],
+[253.9,256.9,"Armstrong","Tranquility Base here. The Eagle has landed.","Aquí Base Tranquilidad. El Eagle ha alunizado."],
+[257.6,260.0,"Houston","Roger, Twan… Tranquility. We copy you on the ground.","Recibido, Tran… Tranquilidad. Os vemos en el suelo."],
+[260.1,264.4,"Houston","You got a bunch of guys about to turn blue. We're breathing again. Thanks a lot.","Aquí hay unos cuantos a punto de ponerse azules. Volvemos a respirar. Muchas gracias."],
+[267.2,268.5,"Aldrin","Thank you.","Gracias."]],
+// frases de Armstrong que solo grabó la cabina: [T oficial, inglés, español]
+ONB=[[13,"Okay. 3,000 at 70.","Bien. 3.000 a 70."],[26,"Okay, 2,000 at 50.","Bien, 2.000 a 50."],[33,"Give me an LPD.","Dame el ángulo de puntería."],[38,"That's not a bad looking area. 1,000 at 30 is good.","Esa zona no tiene mala pinta. 1.000 a 30 está bien."],[70,"Pretty rocky area.","Zona bastante rocosa."],[75,"I'm going to…","Voy a…"],[92,"No problem.","Sin problema."],[122,"Looks like a good area here.","Parece una buena zona."],[145,"Gonna be right over that crater.","Vamos a quedar justo encima de ese cráter."],[149,"I got a good spot.","Tengo un buen sitio."],[222.5,"Shutdown.","Apagado."],[238,"Engine arm is off.","El armado del motor está apagado."]];
+function pchip(p){const n=p.length,d=[],m=[];for(let i=0;i<n-1;i++)d[i]=(p[i+1][1]-p[i][1])/(p[i+1][0]-p[i][0]);m[0]=d[0];m[n-1]=0;for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
+ return t=>{if(t<=p[0][0])return p[0][1];let i=0;while(i<n-2&&t>p[i+1][0])i++;const h=p[i+1][0]-p[i][0],u=clamp((t-p[i][0])/h,0,1),a=u*u,b=a*u;return(2*b-3*a+1)*p[i][1]+(b-2*a+u)*h*m[i]+(3*a-2*b)*p[i+1][1]+(b-a)*h*m[i+1]}}
+const fAlt=pchip(ALT),tr={};for(const k in TR)tr[k]=pchip(TR[k]);
+for(const k in ANG){const a=ANG[k],q=pchip(TAIL[k]),g=i=>a[clamp(i,0,a.length-1)];tr[k]=t=>{if(t>=181.3)return q(t);const f=Math.max(0,(TF(t)-13)*2),i=f|0,u=f-i,p=g(i-1),b=g(i),c=g(i+1),d=g(i+2);return b+.5*u*(c-p+u*(2*p-5*b+4*c-d+u*(3*(b-c)+d-p)))}}
+const dist=tr.x,fLat=tr.z;
+let gnd=()=>0;
+const state=t=>{const x=tr.x(t),z=tr.z(t),y=tr.y(t),e=.25,u=ss(67,79,t);return{x,z,wy:y,alt:Math.max(0,fAlt(t)*FT*(1-u)+(y-gnd(x,z))*u),vz:-(tr.y(t+e)-tr.y(t-e))/(2*e),vh:Math.hypot(tr.x(t+e)-tr.x(t-e),tr.z(t+e)-tr.z(t-e))/(2*e),pit:tr.pit(t)*rad,roll:tr.roll(t)*rad,yaw:tr.yaw(t)*rad}};
+// Combustible: 8 % cantado en T=120; luz de nivel bajo (5,6 %) en T=151; Houston contaba el fin para T=262
+const FPS=5.6/111,fFuel=pchip([[13,15],[120,8],[151,5.6],[165,97*FPS],[220,42*FPS],[223,40*FPS],[260,40*FPS]]);
+const G0=1.62,FMAX=45040,rate=(t,k,d=.6)=>(state(t+d)[k]-2*state(t)[k]+state(t-d)[k])/(d*d);
+function replay(t){const s=state(t),on=t<223.2;s.on=on;s.off=t-223.2;s.y=HL0+s.wy+.02;
+ const av=clamp((state(t-1.5).vz-state(t+1.5).vz)/3,-1,1.6),ah=clamp((state(t-1.5).vh-state(t+1.5).vh)/3,-2,2);s.thr=on?clamp((8300-6*(t-13)*.7)*Math.hypot(G0+av,ah)/FMAX,.1,.6):0;
+ const f=(k,g,ph)=>{const a=rate(t,k)*g,q=(t*2.3+ph)%1;return on&&s.alt>.1&&q<clamp(Math.abs(a),0,.75)?Math.sign(a):0};s.rc=[f('pit',7,0),f('roll',7,.37),f('yaw',7,.71)];return s}
+let HL0=0;
+const relieve=async(f,step,n)=>{const q=await fetch(f);if(!q.ok)throw f;const b=await createImageBitmap(await q.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);const p=x.getImageData(0,0,n,n).data,h=new Float32Array(n*n);for(let i=0;i<n*n;i++)h[i]=(p[i*4]*256+p[i*4+1]-32768)*step;return h};
+async function boot(hot){
+if(!window.THREE){$('load').textContent=L('No se ha podido cargar el motor 3D. Recarga la página.');return}
+let R;try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('load').textContent=L('Este navegador no tiene WebGL activo, y la simulación lo necesita.');return}
+const DPR=Math.min(devicePixelRatio||1,innerWidth<700?1.5:2);R.setPixelRatio(DPR);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.3;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('stage').append(R.domElement);
+let RL,RM,RC,RK;try{let n=0;const ok=x=>($('load').textContent=L('Cargando el relieve real de la zona… ')+(++n)+L(' de 4'),x);[RL,RM,RC,RK]=await Promise.all([relieve('relieve-lejos.png',.02,1024).then(ok),relieve('relieve-medio.png',.005,1024).then(ok),relieve('relieve-cerca.png',.0005,512).then(ok),fetch('rocas.json').then(q=>q.json()).then(ok)])}catch(e){$('load').textContent=L('No se ha podido cargar el relieve. Recarga la página.');return}
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(40,1,.15,9000);S.background=new THREE.Color(0);
+const EL=10.8*rad,SUN=new THREE.Vector3(Math.cos(EL),Math.sin(EL),0),TAN=Math.tan(EL);
+let sd=11;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* ---------- Terreno: tres mapas de altura que se suman (lejos, medio, cerca) ---------- */
+const N=1024,hash=(x,y)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
+const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v-.5};
+const mk=(size,cx,cz)=>({size,cx,cz,d:size/N,h:new Float32Array(N*N)});
+const G=[mk(8192,0,0),mk(1536,200,0),mk(205,15,15)];
+function noise(g,wl,amp,oct){for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k++){const x=g.cx+(i-N/2)*g.d,z=g.cz+(j-N/2)*g.d;let a=amp,w=wl,s=0;for(let o=0;o<oct;o++){s+=a*vn(x/w+o*17,z/w+o*31);a*=.48;w*=.5}g.h[k]+=s}}
+function crater(g,x,z,r,dep){const rim=dep*.17,R0=r*2.5,i0=Math.max(0,Math.floor((x-R0-g.cx)/g.d+N/2)),i1=Math.min(N-1,Math.ceil((x+R0-g.cx)/g.d+N/2)),j0=Math.max(0,Math.floor((z-R0-g.cz)/g.d+N/2)),j1=Math.min(N-1,Math.ceil((z+R0-g.cz)/g.d+N/2)),ph=x*3.1+z;
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const dx=g.cx+(i-N/2)*g.d-x,dz=g.cz+(j-N/2)*g.d-z;let q=Math.hypot(dx,dz)/r;if(q>2.5)continue;const an=Math.atan2(dz,dx);q*=1+.05*Math.sin(an*3+ph)+.03*Math.sin(an*7+ph*2);let v=q<1?(dep+rim)*q*q-dep:rim*Math.exp(-(q-1)*3)*(1-ss(1.7,2.45,q));if(q>.88&&q<1.12){const lo=(dep+rim)*.7744-dep,hi=rim*Math.exp(-.36),u=(q-.88)/.24,m=ss(0,1,u);v=v*.45+.55*(lo+(hi-lo)*m)}g.h[j*N+i]+=v}}
+const pw=(a,b,k)=>a*Math.pow(1-rnd()*(1-Math.pow(a/b,k)),-1/k);
+// lejos: LROC (2 m) dentro de su franja y SLDEM2015 (60 m) fuera, donde se añaden cráteres inventados
+G[0].h.set(RL);for(let i=0;i<420;i++){const x=(rnd()-.5)*7800,z=(rnd()-.5)*7800,r=pw(24,120,2);if(x<1130+r*2.5&&x>-3000-r*2.5)continue;crater(G[0],x,z,r,r*(.1+.2*rnd()*rnd()))}
+const win=(g,x,z)=>{const e=Math.max(Math.abs(x-g.cx),Math.abs(z-g.cz))/g.size;return 1-ss(.4,.488,e)};
+const samp=(g,x,z)=>{const a=clamp((x-g.cx)/g.d+N/2,0,N-1.001),b=clamp((z-g.cz)/g.d+N/2,0,N-1.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*N+i,h=g.h;return(h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+N]*(1-u)+h[k+N+1]*u)*v};
+const H=(x,z)=>{let s=samp(G[0],x,z)-(x*x+z*z)/3474800;for(let l=1;l<3;l++){const w=win(G[l],x,z);if(w>0)s+=w*samp(G[l],x,z)}return s};
+// medio y cerca se guardan como diferencia respecto al nivel anterior
+for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k++)G[1].h[k]=RM[k]-samp(G[0],200+(i-N/2)*1.5,(j-N/2)*1.5);
+noise(G[2],2.2,.035,3);for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k++){const a=clamp((i-N/2)*G[2].d/.4+256,0,510.99),b=clamp((j-N/2)*G[2].d/.4+256,0,510.99),p=a|0,q=b|0,u=a-p,v=b-q,m=q*512+p;G[2].h[k]+=(RC[m]*(1-u)+RC[m+1]*u)*(1-v)+(RC[m+512]*(1-u)+RC[m+513]*u)*v}
+for(let i=0;i<900;i++){const x=15+(rnd()-.5)*196,z=15+(rnd()-.5)*196,r=pw(.3,.9,1.9);if(Math.hypot(x,z)<r+6)continue;crater(G[2],x,z,r,r*(.1+.25*rnd()*rnd()))}
+const HL=H(0,0);HL0=HL;gnd=(x,z)=>H(x,z)-HL;
+/* Rocas */
+const rocks=[];const rock=(x,z,s)=>rocks.push([x,z,s,H(x,z)]);
+for(const[x,z,s]of RK)if(Math.hypot(x,z)>7&&![[16,52],[-33,19],[520,214]].some(o=>Math.hypot(x-o[0],z-o[1])<14))rock(x,z,s*.6);
+for(let i=0;i<1500;i++){const x=15+(rnd()-.5)*200,z=15+(rnd()-.5)*200;if(Math.hypot(x,z)<6)continue;rock(x,z,pw(.05,.32,2.1))}
+/* Normales y sombras horneadas: barrido hacia el oeste con el Sol a 10,8° */
+const maps=G.map((g,l)=>{const T=new Float32Array(N*N),O=new Uint8Array(N*N*4);for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++,k++)T[k]=l==0?g.h[k]:H(g.cx+(i-N/2)*g.d,g.cz+(j-N/2)*g.d);
+ const B=T.slice();if(l)for(const[x,z,s,h]of rocks){if(s<g.d*1.2)continue;const n=Math.ceil(s/g.d),ci=Math.round((x-g.cx)/g.d+N/2),cj=Math.round((z-g.cz)/g.d+N/2);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const q=(i*i+j*j)*g.d*g.d/(s*s);if(q>=1||ci+i<0||ci+i>=N||cj+j<0||cj+j>=N)continue;const k=(cj+j)*N+ci+i;B[k]=Math.max(B[k],h+s*.85*Math.sqrt(1-q))}}
+ const pen=[3,.3,.05][l];
+ for(let j=0;j<N;j++){let s=-1e9;for(let i=N-1;i>=0;i--){const k=j*N+i;s-=g.d*TAN;const lit=1-ss(0,pen,s-T[k]);s=Math.max(s,B[k]);const xl=T[k-(i>0)],xr=T[k+(i<N-1)],zl=T[k-(j>0?N:0)],zr=T[k+(j<N-1?N:0)],e=k*4;O[e]=clamp(127.5+(xr-xl)/(2*g.d)*127.5,0,255);O[e+1]=clamp(127.5+(zr-zl)/(2*g.d)*127.5,0,255);O[e+2]=lit*255;O[e+3]=255}}
+ const t=new THREE.DataTexture(O,N,N);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t});
+/* Detalle fino repetible: cráteres de centímetros y grava */
+const det=(()=>{const M=512,h=new Float32Array(M*M),O=new Uint8Array(M*M*4);const st=(x,y,r,f)=>{const n=Math.ceil(r*1.6);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const q=Math.hypot(i,j)/r;if(q<1.6)h[((y+j+M)%M)*M+(x+i+M)%M]+=f(q)}};
+ for(let i=0;i<520;i++){const r=pw(3,34,1.7),d=r*(.12+.25*rnd());st(rnd()*M|0,rnd()*M|0,r,q=>q<1?d*1.2*q*q-d:d*.2*(1-(q-1)/.6))}
+ for(let i=0;i<2600;i++){const r=pw(1.2,6,2.2);st(rnd()*M|0,rnd()*M|0,r,q=>q<1?r*.6*Math.sqrt(1-q*q):0)}
+ for(let k=0;k<M*M;k++)h[k]+=rnd()*.8;
+ for(let j=0;j<M;j++)for(let i=0;i<M;i++){const k=(j*M+i)*4,sx=(h[j*M+(i+1)%M]-h[j*M+(i+M-1)%M])/2,sz=(h[((j+1)%M)*M+i]-h[((j+M-1)%M)*M+i])/2;O[k]=clamp(127.5+sx*127.5,0,255);O[k+1]=clamp(127.5+sz*127.5,0,255);O[k+2]=clamp(128+h[j*M+i]*6,0,255);O[k+3]=255}
+ const t=new THREE.DataTexture(O,M,M);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t})();
+
+/* Silueta del módulo vista desde el Sol: da su sombra en el suelo */
+const SR=6.2,silRT=new THREE.WebGLRenderTarget(512,512),silC=new THREE.OrthographicCamera(-SR,SR,SR,-SR,1,60),silM=new THREE.MeshBasicMaterial({color:0xffffff,side:2});
+const U={m0:{value:maps[0]},m1:{value:maps[1]},m2:{value:maps[2]},det:{value:det},sil:{value:silRT.texture},sun:{value:SUN},lm:{value:new THREE.Vector3()},dust:{value:0},T:{value:0},lgt:{value:0},gy:{value:HL}};
+const gm=new THREE.ShaderMaterial({uniforms:U,vertexShader:`varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+fragmentShader:`precision highp float;varying vec3 w;uniform sampler2D m0,m1,m2,det,sil;uniform vec3 sun,lm;uniform float dust,T,lgt,gy;
+float wn(vec2 q){float e=max(abs(q.x),abs(q.y));return 1.-smoothstep(.4,.485,e);}
+float shLM(vec3 p){vec3 d=p-lm;float a=-dot(d,sun);if(a<-6.)return 1.;vec3 u=vec3(0.,0.,-1.),v=normalize(cross(sun,u));if(v.y<0.)v=-v;vec2 q=vec2(dot(d,u),dot(d,v))/${SR.toFixed(1)};if(max(abs(q.x),abs(q.y))>1.4)return 1.;float r=max(a,0.)*.0046/${SR.toFixed(1)}+.004,s=0.;for(int i=0;i<16;i++){float k=float(i),an=k*2.4;vec2 c=(q+vec2(cos(an),sin(an))*r*sqrt((k+.5)/16.))*.5+.5;if(c.x>0.&&c.y>0.&&c.x<1.&&c.y<1.)s+=texture2D(sil,c).r;}return 1.-s/16.;}
+void main(){vec2 p=w.xz;vec2 q0=p/8192.,q1=(p-vec2(200.,0.))/1536.,q2=(p-vec2(15.))/205.;
+vec3 a=texture2D(m0,q0+.5).xyz,b=texture2D(m1,q1+.5).xyz,c=texture2D(m2,q2+.5).xyz;float w1=wn(q1),w2=wn(q2);
+vec2 sl=a.xy*2.-1.;float lit=a.z;sl=mix(sl,b.xy*2.-1.,w1);lit=mix(lit,b.z,w1);sl=mix(sl,c.xy*2.-1.,w2);lit*=mix(1.,c.z,w2);
+float dc=distance(w,cameraPosition);
+vec3 d1=texture2D(det,p/6.3).xyz-.5,d2=texture2D(det,mat2(.8,.6,-.6,.8)*p/41.).xyz-.5,d3=texture2D(det,mat2(.6,-.8,.8,.6)*p/330.).xyz-.5;
+sl+=d1.xy*1.*exp(-dc/90.)+d2.xy*.75*exp(-dc/900.)+d3.xy*.5;
+vec3 n=normalize(vec3(-sl.x,1.,-sl.y)),V=normalize(cameraPosition-w);
+float m=max(dot(n,sun),0.),v=max(dot(n,V),.03),g=acos(clamp(dot(sun,V),-1.,1.));
+float ph=.42+.75*exp(-g*1.15)+.5*exp(-g*9.);
+float alb=.92+.5*d2.z+.45*d3.z+.25*d1.z;
+float rel=distance(p,lm.xz);
+float L=2.*m/(m+v+.12)*ph*lit*shLM(w)*alb;
+float fill=.018*(.6+n.y);
+vec3 col=vec3(1.,.975,.94)*(L*.62+fill);
+col+=vec3(1.,.8,.6)*lgt*.05/(1.+rel*rel*.05);
+float an=atan(p.y-lm.z,p.x-lm.x);float st=.6+.4*sin(an*23.+sin(an*7.)*3.+T*3.)*sin(an*41.-T*7.);
+float f=dust*(.45+.75*st)*exp(-rel/60.)*smoothstep(.5,4.,rel);
+col=mix(col,vec3(.56,.55,.53)*(.55+.45*shLM(w)),clamp(f,0.,.92));
+gl_FragColor=vec4(col,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});
+const SEG=innerWidth<700?540:720,ringR=[0];for(let r=.4;r<4050;r=r*1.021+.09)ringR.push(r);
+const nv=ringR.length*(SEG+1),gp=new Float32Array(nv*3),gi=new Uint32Array((ringR.length-1)*SEG*6);{let k=0;for(let i=0;i<ringR.length-1;i++)for(let j=0;j<SEG;j++){const a=i*(SEG+1)+j,b=a+SEG+1;gi[k++]=a;gi[k++]=a+1;gi[k++]=b;gi[k++]=b;gi[k++]=a+1;gi[k++]=b+1}}
+const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(gp,3));gg.setIndex(new THREE.BufferAttribute(gi,1));gm.side=THREE.DoubleSide;const ground=new THREE.Mesh(gg,gm);ground.frustumCulled=false;S.add(ground);
+const g2=new THREE.BufferGeometry(),gp2=new Float32Array(nv*3);g2.setAttribute('position',new THREE.BufferAttribute(gp2,3));g2.setIndex(gg.index);let job=null,cenx=0,cenz=0;
+function relay(x,z,y){if(!job&&Math.hypot(x-cenx,z-cenz)>12+y*.35)job={x,z,i:0,g:ground.geometry===gg?g2:gg};if(!job)return;const a=job.g.attributes.position.array,e=Math.min(ringR.length,job.i+16);let k=job.i*(SEG+1)*3;for(;job.i<e;job.i++)for(let j=0;j<=SEG;j++){const an=j/SEG*Math.PI*2,px=job.x+Math.cos(an)*ringR[job.i],pz=job.z+Math.sin(an)*ringR[job.i];a[k++]=px;a[k++]=H(px,pz);a[k++]=pz}if(job.i>=ringR.length){job.g.attributes.position.needsUpdate=true;ground.geometry=job.g;cenx=job.x;cenz=job.z;job=null}}
+function lay(cx,cz){job=null;ground.geometry=gg;cenx=cx;cenz=cz;let k=0;for(const r of ringR)for(let j=0;j<=SEG;j++){const a=j/SEG*Math.PI*2,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;gp[k++]=x;gp[k++]=H(x,z);gp[k++]=z}gg.attributes.position.needsUpdate=true}
+
+/* ---------- Luces ---------- */
+const sunL=new THREE.DirectionalLight(0xfff6ea,3.6);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);Object.assign(sunL.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:60});sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.02;S.add(sunL,sunL.target);
+S.add(new THREE.HemisphereLight(0x0a1018,0x9a958c,1.15));
+const env=(()=>{const s=new THREE.Scene(),b=(c,g,x,y,z)=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c,side:2}));m.position.set(x,y,z);s.add(m)};const gr=new THREE.Color(.16,.155,.145);b(0,new THREE.SphereGeometry(50),0,0,0);const f=new THREE.Mesh(new THREE.CircleGeometry(49,40),new THREE.MeshBasicMaterial({color:gr}));f.rotation.x=-Math.PI/2;f.position.y=-3;s.add(f);b(new THREE.Color(14,13,12),new THREE.SphereGeometry(3),44,8.5,0);b(new THREE.Color(.5,.7,1),new THREE.SphereGeometry(1.6),-18,40,0);return new THREE.PMREMGenerator(R).fromScene(s,.02).texture})();
+
+/* ---------- Rocas ---------- */
+{const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const q=1+.55*vn(v.x*1.7+5,v.y*1.7+v.z*2.3)+.3*vn(v.x*4+v.y*3,v.z*4);v.multiplyScalar(q);p.setXYZ(i,v.x,v.y*.8,v.z)}g.computeVertexNormals();
+const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0x8f8b84,roughness:1,flatShading:true}),rocks.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();rocks.forEach(([x,z,s,h],i)=>{e.set(rnd()*.5,rnd()*6.28,rnd()*.5);M.compose(new THREE.Vector3(x,h+s*.18,z),q.setFromEuler(e),new THREE.Vector3(s,s*(.7+.4*rnd()),s*(.75+.4*rnd())));m.setMatrixAt(i,M)});m.frustumCulled=false;S.add(m)}
+
+/* ---------- Módulo lunar. y=0 en la base de las patas, +z = frente ---------- */
+const jetM=main=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:2,blending:THREE.AdditiveBlending,uniforms:{k:{value:1},v:{value:1},T:U.T},vertexShader:`varying vec2 u;varying float e;uniform float k,v;void main(){u=uv;vec3 q=position;${main?'float d=1.-uv.y;float L=mix(5.,4.+k*16.,v);q.y=2.5-d*L;q.xz=normalize(position.xz+1e-5)*(.6+d*L*mix(.35,.24,v));':''}vec4 p=modelViewMatrix*vec4(q,1.);vec3 n=normalize(normalMatrix*vec3(position.x,0.,position.z));e=abs(dot(n,normalize(-p.xyz)));gl_Position=projectionMatrix*p;}`,fragmentShader:`varying vec2 u;varying float e;uniform float k,v,T;void main(){float d=1.-u.y;float b=.7+.3*sin(d*${main?'46.':'20.'}-T*38.);vec3 real=vec3(.75,.6,.5)*pow(u.y,4.)*.13*step(.01,k);vec3 col=mix(vec3(.45,.72,1.),vec3(.06,.26,1.),smoothstep(0.,.35,d))*pow(1.-d,1.5)*b*(.25+.75*e)*${main?'(.3+.7*k)*step(.01,k)':'1.6*k'};gl_FragColor=vec4(mix(real*${main?'1.':'0.'},col,v),1.);
+#include <colorspace_fragment>
+}`}),jets=[];
+const LM=new THREE.Group();S.add(LM);const probes=[];let glow,plume;
+{const crk=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#888';x.fillRect(0,0,256,256);for(let i=0;i<420;i++){const a=rnd()*256,b=rnd()*256,s=12+rnd()*34,g=rnd()*255|0;x.fillStyle=`rgba(${g},${g},${g},.4)`;x.beginPath();for(let k=0;k<3;k++)x.lineTo(a+(rnd()-.5)*s*2,b+(rnd()-.5)*s*2);x.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
+const M=(c,met,ro,b=0,o={})=>new THREE.MeshStandardMaterial({color:c,metalness:met,roughness:ro,envMap:env,envMapIntensity:1.3,...(b?{bumpMap:crk,bumpScale:b}:{}),...o});
+const gold=M(0xd99a3a,.85,.36,5),amber=M(0xb8661f,.8,.4,5),silver=M(0xb9b7b1,.55,.5,1.2),grey=M(0x86857f,.35,.62,.8),black=M(0x1a1a1b,.3,.6,1),white=M(0xe6e3da,.05,.7),dark=M(0x0b0c0e,.2,.18),bell=M(0x3a3733,.6,.5,0,{side:2}),strutM=M(0xc9963f,.8,.4,2);
+const add=(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0,p=LM)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;p.add(o);return o};
+const rod=(a,b,r,m,p=LM)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),o=add(new THREE.CylinderGeometry(r,r,A.distanceTo(B),10),m,0,0,0,0,0,0,p);o.position.copy(A).lerp(B,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.sub(A).normalize());return o};
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h,s=24,o=false)=>new THREE.CylinderGeometry(a,b,h,s,1,o);
+// prisma a partir de un contorno (x,z)
+const prism=(pts,h)=>{const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);return g};
+// etapa de descenso
+const a=2.1,b=.95,oct=[[a,b],[b,a],[-b,a],[-a,b],[-a,-b],[-b,-a],[b,-a],[a,-b]];
+add(prism(oct,1.62),gold,0,1.55,0);add(prism(oct.map(p=>p.map(v=>v*1.015)),.1),black,0,3.12,0);add(prism(oct.map(p=>p.map(v=>v*1.012)),.12),amber,0,1.5,0);
+for(let k=0;k<8;k++){const an=k*Math.PI/4,d=k%2?2.157:2.1,wd=k%2?1.55:1.82;add(box(wd*.94,k%2?1.36:.62,.05),k%2?[black,silver,black,amber][k>>1]:(k%4?black:gold),Math.sin(an)*(d+.012),k%2?2.35:2.76,Math.cos(an)*(d+.012),0,an)}
+// tobera
+const pr=[];for(let i=0;i<=14;i++){const u=i/14;pr.push(new THREE.Vector2(.2+.56*Math.pow(u,.62),-u*1.15))}add(new THREE.LatheGeometry(pr,36),bell,0,1.72,0);
+glow=add(new THREE.CircleGeometry(.6,32),new THREE.MeshBasicMaterial({color:0xffe2b8,transparent:true}),0,.9,0,Math.PI/2);glow.castShadow=false;
+plume=add(new THREE.CylinderGeometry(.62,2.6,5,40,16,true),jetM(1),0,-1.95,0);plume.castShadow=plume.receiveShadow=false;plume.name='fx';glow.name='fx';
+// patas
+for(let k=0;k<4;k++){const L=new THREE.Group();L.rotation.y=k*Math.PI/2;LM.add(L);
+ rod([0,3.02,2.12],[0,1.45,3.28],.115,strutM,L);rod([0,1.6,3.17],[0,.2,4.2],.085,silver,L);
+ for(const s of[-1,1]){rod([s*.9,1.62,2.1],[0,1.42,3.3],.055,strutM,L);rod([s*.92,3.02,2.12],[0,1.62,3.15],.045,black,L);rod([s*.92,1.62,2.1],[s*.45,2.3,2.62],.03,strutM,L)}
+ add(cyl(.46,.4,.13,28),strutM,0,.08,4.22,0,0,0,L);add(new THREE.SphereGeometry(.17,14,10),silver,0,.2,4.2,0,0,0,L);
+ if(k){const P=new THREE.Group();P.position.set(0,.03,4.5);L.add(P);rod([0,0,0],[0,-1.7,0],.02,silver,P);add(cyl(.05,.05,.03,10),silver,0,-1.7,0,0,0,0,P);probes.push(P)}
+ else{for(const s of[-.22,.22])rod([s,3,2.42],[s,.95,3.86],.022,silver,L);for(let i=0;i<9;i++){const u=(i+.3)/9;rod([-.22,3-2.05*u,2.42+1.44*u],[.22,3-2.05*u,2.42+1.44*u],.016,silver,L)}add(box(.8,.05,.75),silver,0,3.12,2.5,0,0,0,L);for(const s of[-.4,.4]){rod([s,3.14,2.8],[s,3.62,2.62],.018,silver,L);rod([s,3.62,2.62],[s,3.62,2.15],.018,silver,L)}}}
+// etapa de ascenso: cabina
+const face=[[-1.05,-1.0],[1.05,-1.0],[1.28,-.35],[1.2,.45],[.72,1.12],[-.72,1.12],[-1.2,.45],[-1.28,-.35]];
+{const s=new THREE.Shape(face.map(p=>new THREE.Vector2(...p))),g=new THREE.ExtrudeGeometry(s,{depth:1.35,bevelEnabled:true,bevelThickness:.32,bevelSize:.0,bevelOffset:0,bevelSegments:1});add(g,silver,0,4.78,.1)}
+{const s=new THREE.Shape([[-.62,-.98],[.62,-.98],[.62,.05],[.3,.38],[-.3,.38],[-.62,.05]].map(p=>new THREE.Vector2(...p)));add(new THREE.ExtrudeGeometry(s,{depth:.28,bevelEnabled:false}),grey,0,4.78,1.72)}
+add(box(.82,.82,.05),white,0,4.36,2.02);add(box(.7,.7,.05),silver,0,4.36,2.04);
+for(const s of[-1,1]){const t=new THREE.Shape([[0,0],[.58,.04],[.5,-.56]].map(p=>new THREE.Vector2(p[0]*s,p[1])));add(new THREE.ExtrudeGeometry(t,{depth:.03,bevelEnabled:false}),dark,s*.5,5.42,1.78,-.12,s*.12,0);const t2=new THREE.Shape([[-.06,.07],[.68,.11],[.57,-.68]].map(p=>new THREE.Vector2(p[0]*s,p[1])));add(new THREE.ExtrudeGeometry(t2,{depth:.02,bevelEnabled:false}),black,s*.5,5.42,1.775,-.12,s*.12,0)}
+// cuerpo central, depósitos y bahía trasera
+add(box(2.5,2.35,1.35),silver,0,4.75,-.55);add(box(1.9,.35,1.5),black,0,6,-.4);
+add(new THREE.SphereGeometry(.8,24,16),silver,1.55,4.3,-.35).scale.set(.95,1.05,1);add(new THREE.SphereGeometry(.7,24,16),grey,-1.5,4.25,-.35).scale.set(.9,1.05,1);
+add(box(.7,1.3,1.1),silver,1.45,5.2,-.4,0,0,.25);add(box(.7,1.2,1.1),black,-1.42,5.2,-.4,0,0,-.28);
+add(box(2.9,1.75,.75),black,0,4.75,-1.62);add(box(2.5,1.5,.12),silver,0,4.75,-2.02);add(prism([[1.35,1.6],[1.6,-1.6],[-1.6,-1.6],[-1.35,1.6]],.34),amber,0,3.24,.1);
+add(cyl(.46,.5,.42,28),silver,0,6.35,0);add(cyl(.4,.4,.06,28),black,0,6.58,0);
+// radar, antenas
+const dish=(x,y,z,r,rx,ry)=>{const g=new THREE.SphereGeometry(r*1.25,24,10,0,6.283,0,.93);g.rotateX(-Math.PI/2);g.translate(0,0,r*1.25);const m=white.clone();m.side=2;add(g,m,x,y,z,rx,ry)};
+add(box(.3,.45,.3),grey,0,6.15,1.4);dish(0,6.55,1.5,.36,-.25,0);rod([-1.2,5.9,-.3],[-1.95,6.45,-.1],.04,silver);dish(-1.98,6.5,-.05,.33,-.8,-.6);
+rod([.9,6.1,-1.2],[1.05,7.2,-1.35],.015,white);rod([-.9,6.1,-1.2],[-1.05,7.2,-1.35],.015,white);add(cyl(.05,.05,.25,10),white,.7,6.3,.75);
+// propulsores de control
+for(const[sx,sz]of[[1,1],[-1,1],[1,-1],[-1,-1]]){const q=new THREE.Group();q.position.set(sx*1.78,5.0,sz*1.62);LM.add(q);rod([0,-.12,0],[-sx*.72,-.35,-sz*.5],.035,silver,q);rod([0,.1,0],[-sx*.72,.2,-sz*.5],.035,silver,q);add(box(.2,.26,.2),grey,0,0,0,0,Math.PI/4,0,q);const n=(rx,rz,x,y,z)=>add(cyl(.025,.085,.2,12,true),bell,x,y,z,rx,0,rz,q);n(Math.PI,0,0,.24,0);n(0,0,0,-.24,0);n(0,sx*Math.PI/2,sx*.2,0,0);n(-sz*Math.PI/2,0,0,0,sz*.2);add(box(.5,.02,.4),black,0,-.95,0,0,0,0,q);
+ [[Math.PI,0,0,.34,0,'u'],[0,0,0,-.34,0,'d'],[0,sx*Math.PI/2,sx*.3,0,0,'x'],[-sz*Math.PI/2,0,0,0,sz*.3,'z']].forEach(([rx,rz,x,y,z,k])=>{const g=cyl(.07,.62,3,18,true);g.translate(0,-1.5,0);const m=add(g,jetM(0),x,y,z,rx,0,rz,q);m.castShadow=m.receiveShadow=false;jets.push({m,k,sx,sz,on:0})})}
+// rótulo y bandera
+{const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#d8d5cc';x.fillRect(0,0,512,96);x.fillStyle='#a22';for(let i=0;i<7;i++)x.fillRect(14,14+i*10,104,5);x.fillStyle='#234';x.fillRect(14,14,44,34);x.fillStyle='#222';x.font='bold 46px Arial';x.fillText('UNITED STATES',134,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.MeshStandardMaterial({map:t,roughness:.6});for(const k of[1,3]){const an=k*Math.PI/2;add(box(1.5,.28,.02),m,Math.sin(an)*2.15,2.72,Math.cos(an)*2.15,0,an)}}
+}
+
+/* ---------- Polvo: láminas rasantes y granos balísticos ---------- */
+const dU={k:{value:0},T:U.T,c:{value:new THREE.Vector3()}};const dust=new THREE.Group();S.add(dust);
+[[.6,.5],[1.4,.42],[2.4,.3],[3.6,.18]].forEach(([deg,al],n)=>{const g=new THREE.RingGeometry(2.5,190,200,26);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:2,uniforms:{...dU,sl:{value:Math.tan(deg*rad)},al:{value:al},sd:{value:n*13.7},sun:{value:SUN}},
+vertexShader:'varying vec3 p;varying vec3 w;uniform float sl;uniform vec3 c;void main(){p=position;float r=length(p.xz);vec3 q=vec3(p.x,.12+r*sl,p.z)+c;w=q;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}',
+fragmentShader:`varying vec3 p;varying vec3 w;uniform float k,T,al,sd;uniform vec3 sun;float h(float n){return fract(sin(n*127.1+sd)*43758.5);}float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);float a=h(i.x+i.y*57.),b=h(i.x+1.+i.y*57.),c=h(i.x+i.y*57.+57.),d=h(i.x+i.y*57.+58.);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+void main(){float r=length(p.xz),a=atan(p.z,p.x)+3.1416;float s=n1(a*9.+T*.7)*.55+n1(a*37.-T*1.3)*.45;s=smoothstep(.22,.85,s);float f=.45+.75*n2(vec2(a*26.,r*.05-T*6.));float e=smoothstep(2.5,8.,r)*exp(-r/75.);vec3 V=normalize(cameraPosition-w);float ph=.55+.9*pow(max(0.,-dot(V,sun)),5.);float nr=smoothstep(1.,9.,distance(w,cameraPosition));gl_FragColor=vec4(vec3(.5,.49,.47)*ph,clamp(k*al*(s*.8+.25)*f*e*nr*3.4,0.,.93));
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}));m.frustumCulled=false;dust.add(m)});
+{const n=5200,a=new Float32Array(n*3),b=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=rnd()*6.283;a[i*3+1]=rnd();a[i*3+2]=.4+rnd();b[i*3+1]=1}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(b,3));g.setAttribute('s',new THREE.BufferAttribute(a,3));const p=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:dU,vertexShader:'attribute vec3 s;uniform float T,k;uniform vec3 c;varying float al;void main(){float u=fract(T*s.z*.55+s.y);float r=2.+u*130.;float e=.004+.07*s.y*s.y*s.y;vec3 q=c+vec3(cos(s.x)*r,.1+r*e-.8*u*u*s.y,sin(s.x)*r);vec4 v=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(70./-v.z,1.,4.);al=k*(1.-u)*smoothstep(0.,.05,u)*.8;}',fragmentShader:'varying float al;void main(){gl_FragColor=vec4(.8,.78,.74,al);}'}));p.frustumCulled=false;dust.add(p)}
+
+/* ---------- Sol y Tierra ---------- */
+{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),g=x.createRadialGradient(256,256,0,256,256,256);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.035,'rgba(255,255,255,1)');g.addColorStop(.06,'rgba(255,250,240,.5)');g.addColorStop(.16,'rgba(255,245,230,.16)');g.addColorStop(.45,'rgba(255,240,220,.04)');g.addColorStop(1,'rgba(255,240,220,0)');x.fillStyle=g;x.fillRect(0,0,512,512);x.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const a=rnd()*6.28,l=70+rnd()*170;const q=x.createLinearGradient(256,256,256+Math.cos(a)*l,256+Math.sin(a)*l);q.addColorStop(0,'rgba(255,250,240,.3)');q.addColorStop(1,'rgba(255,250,240,0)');x.strokeStyle=q;x.lineWidth=1.2;x.beginPath();x.moveTo(256,256);x.lineTo(256+Math.cos(a)*l,256+Math.sin(a)*l);x.stroke()}
+const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));s.name='sun';s.scale.setScalar(1500);S.add(s);U.sp=s}
+const earth=new THREE.Mesh(new THREE.SphereGeometry(136,64,48),new THREE.ShaderMaterial({uniforms:{sun:{value:SUN}},vertexShader:'varying vec3 n;void main(){n=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 n;uniform vec3 sun;float h(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=0.;for(int k=0;k<8;k++){vec3 o=vec3(float(k&1),float((k>>1)&1),float((k>>2)&1));vec3 w=mix(1.-f,f,o);a+=h(i+o)*w.x*w.y*w.z;}return a;}float fb(vec3 p){return ns(p)*.5+ns(p*2.1)*.27+ns(p*4.3)*.15+ns(p*9.)*.08;}
+void main(){float l=smoothstep(.5,.56,fb(n*2.2+7.));vec3 c=mix(vec3(.02,.09,.3),vec3(.25,.2,.1),l);float cl=smoothstep(.46,.66,fb(vec3(n.x*3.,n.y*3.,n.z*6.+n.y*2.)+fb(n*5.)*1.6));c=mix(c,vec3(.95),cl);c=mix(c,vec3(.95),smoothstep(.86,.93,abs(n.z)));float m=max(dot(n,sun),0.);gl_FragColor=vec4(c*pow(m,.7)*1.5,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`}));S.add(earth);const EDIR=new THREE.Vector3(-Math.cos(66*rad),Math.sin(66*rad),0);
+
+/* ---------- Puntos de vista ---------- */
+const eye=(x,z)=>[x,H(x,z)+1.7,z];
+const CAMS=[{n:'De pie, a 55 m',w:'De pie al sur del punto de alunizaje. El Eagle viene del este, con el Sol a la espalda.',p:eye(16,52)},{n:'De frente',w:'De pie al oeste, mirando al Sol. Verás la nave a contraluz.',p:eye(-33,19)},{n:'Cráter West',w:'En el borde sur del cráter que Armstrong decidió esquivar, a medio kilómetro del punto final.',p:eye(520,214)},{n:'Volando al lado',w:'Fuera de la nave, volando con ella. Arrastra para rodearla.',orb:1},{n:'Cabina',w:'Dentro de la cabina. La escala del cristal marca los grados hacia abajo.',cab:1},{n:'Película',w:'La película que grabó la cámara de la ventana de Aldrin y, al lado, la simulación desde el mismo punto.',cab:1,ald:1}];
+let cam=0,follow=true,yaw=0,pit=0,zoom=1,oy=2.45,op=.1,od=24,T=127,play=!matchMedia('(prefers-reduced-motion:reduce)').matches,sp=1,laid='';
+const SPD=[1,2,4,.5];
+/* ---------- Ventana del comandante: escala de puntería proyectada con la misma cámara ---------- */
+const CF=70,CD=30;let W=innerWidth,Hh=innerHeight,ppx=0,ppy=0,wt=0,wb=0;
+function drawCab(){W=innerWidth;Hh=innerHeight;const V=$('film');V.hidden=!CAMS[cam].ald||!!fly;$('fcap').hidden=V.hidden;if(!CAMS[cam].cab)return;const m=W<700;if(CAMS[cam].ald)return drawAld(m);wt=m?140:122;wb=fly&&!m?Hh-100:Hh-$('bot').offsetHeight+(m?50:46);if(wb-wt<170)wb=wt+170;const h=wb-wt,ww=m?W*.94:Math.min(W-190,h*2.3),x0=m?W*.03:Math.max(16,(W-160-ww)/2);
+ ppx=x0+ww*(m?.4:.36);ppy=wt+h*.4;const P=[[x0,wt],[x0+ww,wt],[x0+ww*.98,wt+h*.2],[x0+ww*.5,wb],[x0+ww*.24,wb],[x0,wt+h*.25]];
+ const rd=(p,R)=>p.map((b,i)=>{const a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length],u=(q)=>{const d=Math.hypot(q[0]-b[0],q[1]-b[1]),k=Math.min(R,d/2)/d;return[b[0]+(q[0]-b[0])*k,b[1]+(q[1]-b[1])*k]},A=u(a),B=u(c);return(i?'L':'M')+A+'Q'+b+' '+B}).join('')+'Z';
+ const f=h*1.05/(2*Math.tan(CF/2*rad));fpx=f;let t='';for(let a=0;a<=60;a+=2){const y=ppy+Math.tan((a-CD)*rad)*f;if(y<wt+8||y>wb-8)continue;const M=a%10==0;t+=`<path d="M${ppx-(M?16:7)} ${y}h${M?32:14}" stroke="#e9f3ff" stroke-width="${M?2:1}" opacity=".85"/>`+(M?`<text x="${ppx+22}" y="${y+5}">${a}</text>`:'')}
+ $('cab').setAttribute('viewBox',`0 0 ${W} ${Hh}`);$('cab').innerHTML=`<defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2b2b29"/><stop offset="1" stop-color="#121211"/></linearGradient></defs><path fill-rule="evenodd" fill="url(#cg)" d="M0 0H${W}V${Hh}H0Z${rd(P,26)}"/><path d="${rd(P,26)}" fill="none" stroke="#0a0a0a" stroke-width="12"/><path d="${rd(P,26)}" fill="none" stroke="#5d5b55" stroke-width="2"/><path d="M${ppx} ${wt+8}V${wb-8}" stroke="#e9f3ff" opacity=".6"/>${t}<g id="fp" hidden><circle r="15" fill="none" stroke="#8fcbff" stroke-width="2.5"/><path d="M-22 0h14M8 0h14M0-22v14M0 8v14" stroke="#8fcbff" stroke-width="2.5"/></g>`}
+let fpx=500;
+function drawAld(m){const two=!fly,y0=m?146:128,av=Hh-$('bot').offsetHeight+(m?48:44)-y0-(two?26:0),aw=W-(m?120:190)-16;let sd,x1,x2,y1=y0,y2=y0;
+ if(!two){sd=Math.min(av,aw);x2=16+(aw-sd)/2}else if(m){sd=Math.min((av-8)/2,aw);x1=x2=14;y2=y0+sd+8}else{sd=Math.min(av,(aw-14)/2);x1=16+(aw-2*sd-14)/2;x2=x1+sd+14}
+ sd=Math.max(110,sd);if(two){Object.assign($('film').style,{left:x1+'px',top:y1+'px',width:sd+'px',height:sd+'px'});Object.assign($('fcap').style,{left:x1+'px',top:y2+sd+4+'px',width:(m?aw:2*sd+14)+'px'})}
+ const k=sd/480,q=[[273,1],[479,207],[290,395],[255,375],[262,335],[212,297],[196,250],[162,118]].map(([a,b])=>[x2+a*k,y2+b*k]),D=[[273,1],[479,207],[207,479],[1,273]].map(([a,b])=>[x2+a*k,y2+b*k]);
+ ppx=x2+sd/2;ppy=y2+sd/2;fpx=565/720*sd;wt=y2;wb=y2+sd;
+ $('cab').setAttribute('viewBox',`0 0 ${W} ${Hh}`);$('cab').innerHTML=`<path fill-rule="evenodd" fill="#000" d="M0 0H${W}V${Hh}H0ZM${q.join('L')}Z"/><path d="M${D.join('L')}Z" fill="none" stroke="#fff" stroke-width="1"/>`}
+const QA=(()=>{const c=i=>new THREE.Vector3(CAMF[0][i],CAMF[1][i],CAMF[2][i]),M=new THREE.Matrix4().makeBasis(c(0),c(1),c(2).negate());return new THREE.Quaternion().setFromRotationMatrix(M)})();
+/* ---------- Radio original: va con el reloj de la grabación, TF(T) ---------- */
+let son=true,radQ=0,radW=false;/* radW: el navegador espera un toque para dejar sonar */const RB=()=>{$('snd').textContent=L(son?(radQ==1?'Cargando…':radQ==3?'Sin sonido':'Sonido: sí'):'Sonido: no');$('snd').setAttribute('aria-pressed',son)};
+/* si el navegador no deja sonar sin un toque, la grabación espera a que se pulse Empezar */
+let startCard=false;const askStart=()=>{setPlay(false);startCard=true;card('<h2>Con la radio original de 1969</h2><p>Oirás a Armstrong, a Aldrin y a Houston durante el descenso.</p>',[['Empezar con sonido',()=>setPlay(true)],['Empezar sin sonido',()=>{son=false;radW=false;RB();setPlay(true)}]])},blocked=()=>{if(!son)return;radW=true;RB();if(!fly&&$('card').hidden)askStart()};
+const radGo=()=>{const a=$('rad');if(son&&(!radQ||radQ==3)){radQ=1;a.src='data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YcgAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';a.play().catch(e=>{if(e.name=='NotAllowedError')blocked()});/* silencio: permite sonar después en iPhone */fetch('radio-1969.mp3').then(q=>{if(!q.ok)throw 0;return q.blob()}).then(b=>{a.src=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));radQ=2;RB()}).catch(()=>{radQ=3;son=false;RB()})}else if(son&&a.paused)a.play().catch(()=>{});RB()};
+$('snd').onclick=()=>{radW=false;son=!son;radGo()};
+const wake=e=>{if(!son||(!radW&&radQ!=1)||e.target.closest?.('#snd'))return;radW=false;const a=$('rad');if(a.paused)a.play().catch(()=>{});RB()};for(const k of['pointerup','click','keydown'])addEventListener(k,wake,true);radGo();
+function syncRadio(){const a=$('rad');if(radQ!=2||a.readyState<1)return;const w=TF(T),run=son&&play&&!fly&&sp<=2&&w<a.duration-.1;if(!run){if(!a.paused)a.pause();return}a.playbackRate=sp*TFK;if(Math.abs(a.currentTime-w)>.3*Math.max(1,sp)&&!a.seeking)a.currentTime=w;if(a.paused&&!radW)a.play().catch(e=>{if(e.name=='AbortError')return;if(e.name=='NotAllowedError')return blocked();son=false;RB()})}
+let filmQ=0;const FC=$('fcap').textContent;$('fcap').textContent=L(FC);
+function syncFilm(){const v=$('film');if(v.hidden){if(!v.paused)v.pause();return}if(!filmQ){filmQ=1;$('fcap').textContent=L('Cargando la película…');fetch('pelicula-1969.mp4').then(q=>{if(!q.ok)throw 0;return q.blob()}).then(b=>{v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));filmQ=2;$('fcap').textContent=L(FC)}).catch(()=>{$('fcap').textContent=L('No se ha podido cargar la película. Recarga la página.')})}if(v.readyState<1)return;const w=clamp(TF(T)+71,0,299.8),run=play&&TF(T)<228.7,d=Math.abs(v.currentTime-w);if(run){v.playbackRate=sp*TFK;if(v.paused)v.play().catch(()=>{});if(d>.4*Math.max(1,sp)&&!v.seeking)v.currentTime=w}else{if(!v.paused)v.pause();if(d>.09&&!v.seeking)v.currentTime=w}}
+/* ---------- Pilotar ---------- */
+let fly=null,sx=0,sy=0,ky={},jv=true,FT0=0;
+const eQ=[[1,1],[-1,1],[1,-1],[-1,-1]];$('eQ').innerHTML=eQ.map(([a,b])=>`<path d="M-7-7H7V7H-7Z" transform="translate(${-a*34} ${-b*34}) rotate(45)" fill="#3a3935" stroke="#6b6964"/>`).join('');
+const mapa=v=>{$('map').hidden=!v;$('map').classList.remove('big');$('mp').textContent=L(v?'Quitar mapa':'Ver mapa');$('mp').setAttribute('aria-expanded',v)};$('mp').onclick=()=>mapa($('map').hidden);$('map').onclick=()=>$('map').classList.toggle('big');mapa(innerWidth>=900&&innerHeight>=620);
+{let d='';for(let t=60;t<=222;t+=2)d+=(d?'L':'M')+dist(t).toFixed(0)+' '+fLat(t).toFixed(1);$('mT').setAttribute('d',d)}let trail='',tN=0;
+$('jet').onclick=()=>{jv=!jv;$('jet').textContent=L(jv?'Ocultar chorros':'Ver chorros')};
+const card=(h,b)=>{$('card').innerHTML=L(h)+'<div class="row">'+b.map((x,i)=>`<button id="cb${i}">${L(x[0])}</button>`).join('')+'</div>';$('card').hidden=false;b.forEach((x,i)=>$('cb'+i).onclick=()=>{$('card').hidden=true;x[1]()});$('cb0').focus()};
+const mode=v=>{for(const i of['bar','ini','spd','play','snd'])$(i).hidden=v;$('fly').hidden=!v;$('man').textContent=L(v?'Dejar los mandos':'Pilotar tú');document.body.classList.toggle('fl',v);drawCab()};
+function take(low){const q=state(low?160:86);fly={x:low?38:q.x,z:low?-2:q.z,vx:low?-2.5:-q.vh,vy:low?-1:-q.vz,vzz:0,pit:low?0:.1,roll:0,yaw:-Math.PI/2,wp:0,wr:0,wy:0,rod:low?-.914:-2.743,fuel:low?100:180,t:0,run:true,off:0,on:true,thr:.25,rc:[0,0,0],low};fly.y=H(fly.x,fly.z)+(low?32:120);sx=sy=0;ky={};T=86;oy=0;op=.28;od=30;cap=undefined;mode(true);setCam(4);lay(fly.x,fly.z)}
+const quit=()=>{fly=null;$('card').hidden=true;mode(false);T=127;cap=undefined;setCam(0);setPlay(true)};
+const intro=()=>{setPlay(false);startCard=false;card('<h2>Toma los mandos</h2><p>El ordenador ajusta el motor. Tú decides dos cosas: cuánto se inclina la nave y a qué ritmo baja.</p><p><b>Para frenar, tira de la palanca hacia atrás</b> (flecha abajo): la nave se echa atrás y el motor empuja en contra. Para avanzar, hacia delante. Al soltarla, se queda como esté.</p><p>Toca suelo a menos de 1 m/s de lado y sin cráteres ni rocas debajo. El círculo azul marca hacia dónde vas.</p>',[['Desde 120 m, como Armstrong',()=>take(false)],['Práctica desde 32 m',()=>take(true)],['Ahora no',()=>setPlay(true)]])};
+$('man').onclick=()=>fly?quit():intro();
+const rod=d=>{if(fly&&fly.run)fly.rod=clamp(Math.round((fly.rod+d*FT)/FT)*FT,-6.1,1.53)};$('up').onclick=()=>rod(1);$('dn').onclick=()=>rod(-1);
+{const k=$('stick'),kn=k.firstElementChild,mv=e=>{const b=k.getBoundingClientRect();let a=(e.clientX-b.left)/b.width*2-1,c=(e.clientY-b.top)/b.height*2-1;const d=Math.max(1,Math.hypot(a,c)/.75);a/=d;c/=d;sx=a/.75;sy=c/.75;kn.style.transform=`translate(${a*b.width/2}px,${c*b.height/2}px)`},up=()=>{sx=sy=0;kn.style.transform=''};let dn=false;k.onpointerdown=e=>{dn=true;k.setPointerCapture(e.pointerId);mv(e)};k.onpointermove=e=>dn&&mv(e);k.onpointerup=k.onpointercancel=()=>{dn=false;up()}}
+const KS={ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,a:1,d:1,w:1,s:1};
+addEventListener('keydown',e=>{if(!fly||!fly.run||e.ctrlKey||e.metaKey)return;const k=e.key.length==1?e.key.toLowerCase():e.key;if(!KS[k])return;e.preventDefault();e.stopImmediatePropagation();if(k=='w'||k=='s'){if(!e.repeat)rod(k=='w'?1:-1)}else ky[k]=1},true);
+addEventListener('keyup',e=>{ky[e.key.length==1?e.key.toLowerCase():e.key]=0});addEventListener('blur',()=>ky={});
+const PAD=[[0,4.22],[0,-4.22],[4.22,0],[-4.22,0]],Bu=new THREE.Vector3(),Eu=new THREE.Euler(),PV=new THREE.Vector3();
+function step(f,dt){f.t+=dt;if(!f.run){f.off+=dt;if(f.end){const u=1-Math.exp(-dt*5);f.pit+=(f.end.p-f.pit)*u;f.roll+=(f.end.r-f.roll)*u;f.y+=(f.end.y-f.y)*u}return}
+ const jx=clamp(sx+(ky.ArrowRight||0)-(ky.ArrowLeft||0),-1,1),jy=clamp(sy+(ky.ArrowDown||0)-(ky.ArrowUp||0),-1,1),jw=(ky.a||0)-(ky.d||0),R8=9*rad,A=16*rad;
+ const ax=(w,tg)=>{const e=tg-w;return Math.abs(e)<.0015?0:clamp(e/(A*dt),-1,1)};let cp=ax(f.wp,jy*R8),cr=ax(f.wr,jx*R8),cy=ax(f.wy,jw*R8);
+ f.wp+=cp*A*dt;f.wr+=cr*A*dt;f.wy+=cy*A*dt;f.pit=clamp(f.pit+f.wp*dt,-.7,.7);f.roll=clamp(f.roll+f.wr*dt,-.7,.7);f.yaw+=f.wy*dt;
+ const idle=f.t%2.6<.09?[1,-1,1][(f.t/2.6|0)%3]:0,ix=(f.t/2.6|0)%2;f.rc=[cp||(ix?0:idle),cr||(ix?idle:0),cy];
+ f.mass=7000+1500*f.fuel/180;f.on=f.fuel>0;Eu.set(-f.pit,f.yaw,f.roll,'YXZ');Bu.set(0,1,0).applyEuler(Eu);
+ f.thr=f.on?clamp(f.mass*(G0+clamp((f.rod-f.vy)*.9,-1.1,2))/Math.max(.5,Bu.y)/FMAX,.1,.6):0;const a=f.thr*FMAX/f.mass;f.fuel=Math.max(0,f.fuel-dt*f.thr/(f.mass*G0/FMAX));
+ f.vx+=Bu.x*a*dt;f.vzz+=Bu.z*a*dt;f.vy+=(Bu.y*a-G0)*dt;f.x+=f.vx*dt;f.z+=f.vzz*dt;f.y+=f.vy*dt;
+ let gap=1e9;const hs=PAD.map(([px,pz])=>{PV.set(px,0,pz).applyEuler(Eu);const h=H(f.x+PV.x,f.z+PV.z);gap=Math.min(gap,f.y+PV.y-h);return h});f.gap=gap;if(gap<1.7&&!f.ct)f.ct=f.t;if(gap<=0)land(f,hs)}
+function land(f,hs){const vh=Math.hypot(f.vx,f.vzz),vv=-f.vy,p=Math.atan((hs[0]-hs[1])/8.44),r=Math.atan((hs[2]-hs[3])/8.44),sl=Math.hypot(p,r)/rad,ti=Math.hypot(f.pit-p,f.roll-r)/rad;
+ let rk=0;for(const q of rocks)if(q[2]>.55)for(const[px,pz]of PAD){PV.set(px,0,pz).applyEuler(Eu);if(Math.hypot(f.x+PV.x-q[0],f.z+PV.z-q[1])<q[2]*.8+.4)rk=1}
+ f.run=false;f.on=false;f.thr=0;f.rc=[0,0,0];f.off=0;
+ const bad=vv>4.2||vh>2.6||ti>24||sl>19,poor=vv>3||vh>1.2||sl>12||ti>14||rk,top=vv<=1.2&&vh<=.6&&sl<=6;
+ f.end={p:bad?p-.3*Math.sign(-f.vx||1):p,r:bad?r+.42:r,y:hs.reduce((a,b)=>a+b)/4+(bad?-.5:.02)};
+ const why=vv>3?'Bajabas demasiado rápido.':vh>1.2?'Llegaste con demasiada velocidad de lado, y las patas se clavan.':sl>12?'El suelo tenía demasiada pendiente.':ti>14?'La nave llegó demasiado inclinada.':rk?'Una pata cayó sobre una roca grande.':'';
+ const h=bad?'Te has estrellado':poor?'Estás en el suelo, pero dañado':top?'Alunizaje perfecto':'Has alunizado';
+ setTimeout(()=>{if(fly!==f)return;card(`<h2>${L(h)}</h2><p>${L(why||(top?'Suave, recto y en buen sitio.':'La nave aguanta y podrías volver a despegar.'))}</p><p>${L('Bajada al tocar')}: <b>${nf(Math.max(0,vv),1)} m/s</b>. ${L('De lado')}: <b>${nf(vh,1)} m/s</b>. ${L('Pendiente')}: <b>${Math.round(sl)}°</b>. ${L('Combustible')}: <b>${f.fuel>0?Math.round(f.fuel)+' s':L('agotado')}</b>.</p><p>${L('Armstrong tocó a unos 0,5 m/s de bajada y 0,6 de lado.')}</p>`,[['Otra vez',()=>take(f.low)],['Verla desde fuera',()=>{setCam(3);oy=2.3;op=.15;od=18}],['Volver a la grabación',quit]])},bad?900:1900)}
+function pose(x,z,yaw){Eu.set(0,yaw,0,'YXZ');const h=PAD.map(([a,b])=>{PV.set(a,0,b).applyEuler(Eu);return H(x+PV.x,z+PV.z)});return{p:Math.atan((h[0]-h[1])/8.44),r:Math.atan((h[2]-h[3])/8.44),y:h.reduce((a,b)=>a+b)/4+.02}}
+function tip(f){const g=f.y-H(f.x,f.z),vh=Math.hypot(f.vx,f.vzz),fw=f.vx*Math.sin(f.yaw)+f.vzz*Math.cos(f.yaw),sd=-f.vx*Math.cos(f.yaw)+f.vzz*Math.sin(f.yaw);if(!f.run)return'Motor parado.';if(!f.fuel)return'Sin combustible.';if(f.ct)return'Luz de contacto.';if(-f.vy>2.2&&g<25)return'Bajas muy rápido: pulsa «Baja más lento».';if(f.fuel<30)return'Quedan menos de 30 segundos. Baja ya.';if(Math.abs(sd)>1.2&&g<60)return`Te vas hacia la ${sd>0?'derecha':'izquierda'}: inclina al otro lado.`;if(g<60&&fw>4)return'Vas rápido para esta altura: tira hacia atrás.';if(fw<-.8)return'Vas hacia atrás: empuja un poco hacia delante.';if(vh<1&&Math.hypot(f.pit,f.roll)>.05)return'Casi parado: endereza la nave.';if(!f.low&&f.x>430)return'Pasa de largo el cráter grande y sus rocas.';if(vh<1.2&&g>12&&f.rod>-.7)return'Estás quieto. Baja a 1 m/s.';if(g<30)return'El polvo tapa el suelo. Mantén la nave recta.';return'Busca un sitio llano y ve frenando.'}
+
+$('cams').innerHTML=CAMS.map((c,i)=>`<button id="cam-${i}" aria-pressed="false">${L(c.n)}</button>`).join('');
+$('lng').onclick=e=>{const b=e.target.closest('button');if(!b||b.lang==lang)return;lang=b.lang;try{localStorage.setItem('idioma',lang)}catch(e){}if(/^#(en|es)$/.test(location.hash))try{location.replace('#'+lang)}catch(e){}fixed();dyn();if(!$('card').hidden&&!fly)(startCard?askStart:intro)()};
+function dyn(){CAMS.forEach((c,i)=>$('cam-'+i).textContent=L(c.n));$('where').textContent=L(CAMS[cam].w);$('mp').textContent=L($('map').hidden?'Ver mapa':'Quitar mapa');$('jet').textContent=L(jv?'Ocultar chorros':'Ver chorros');$('man').textContent=L(fly?'Dejar los mandos':'Pilotar tú');$('play').textContent=L(play?'Pausa':T>=256.5?'Repetir':'Seguir');$('spd').textContent=(lang=='en'?String(sp):String(sp).replace('.',','))+'×';if(filmQ!=1)$('fcap').textContent=L(FC);RB();cap=undefined;drawCab()}
+function setCam(i){cam=i;follow=true;zoom=1;CAMS.forEach((c,k)=>$('cam-'+k).setAttribute('aria-pressed',k==i));$('where').textContent=L(CAMS[i].w);const p=CAMS[i].p,k=p?p.join():'';if(p&&k!=laid)lay(p[0],p[2]);laid=k;$('cab').toggleAttribute('hidden',!CAMS[i].cab);document.body.classList.toggle('cb',!!CAMS[i].cab);drawCab()}
+CAMS.forEach((c,i)=>$('cam-'+i).onclick=()=>{setCam(i);if(i==2&&T>112&&!fly)T=88});
+const setPlay=v=>{play=v;if(v)$('card').hidden=true;$('play').textContent=L(v?'Pausa':T>=256.5?'Repetir':'Seguir')};
+$('play').onclick=()=>{if(T>=256.5)T=86;setPlay(!play)};$('ini').onclick=()=>{T=13;setPlay(true)};
+$('spd').onclick=()=>{sp=SPD[(SPD.indexOf(sp)+1)%4];$('spd').textContent=(lang=='en'?String(sp):String(sp).replace('.',','))+'×'};
+$('t').oninput=e=>{T=+e.target.value;if(!play)setPlay(false)};
+const nt=v=>{$('notes').hidden=!v;$('info').setAttribute('aria-expanded',v);(v?$('cls'):$('info')).focus()};$('info').onclick=()=>nt($('notes').hidden);$('cls').onclick=()=>nt(false);
+/* arrastrar y zoom */
+const st=$('stage'),pts=new Map();let pd=0;
+st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pd=0};
+st.onpointerup=st.onpointercancel=e=>{pts.delete(e.pointerId);pd=0};
+const zm=f=>{if(CAMS[cam].orb)od=clamp(od/f,10,160);else zoom=clamp(zoom*f,.6,9)};
+st.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zm(d/pd);pd=d;return}
+ if(CAMS[cam].orb){oy-=dx*.006;op=clamp(op+dy*.005,-.5,1.4)}else{const k=C.fov*rad/innerHeight;follow=false;yaw+=dx*k;pit=clamp(pit+dy*k,-1.4,1.5)}};
+st.addEventListener('wheel',e=>{e.preventDefault();zm(Math.exp(-e.deltaY*.0012))},{passive:false});
+st.ondblclick=()=>{follow=true;zoom=1};
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('notes').hidden)nt(false);if(e.target.matches('button,input,a'))return;if(e.key==' '){e.preventDefault();$('play').click()}else if(e.key>='1'&&e.key<='6')$('cam-'+(e.key-1)).click();else if(e.key=='c'){follow=true;zoom=1}else if(e.key=='+'||e.key=='-')zm(e.key=='+'?1.2:1/1.2)});
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight}addEventListener('resize',()=>{size();drawCab()});size();document.fonts?.ready.then(()=>drawCab());
+
+/* ---------- Cuadro ---------- */
+const QF=new THREE.Quaternion().setFromEuler(new THREE.Euler(-CD*rad,Math.PI,0,'YXZ')),fv=new THREE.Vector3(),ctr=new THREE.Vector3(),off=new THREE.Vector3(),nf=(v,d)=>{const x=v.toFixed(d).replace(/^-(0[.0]*)$/,'$1');return lang=='en'?x:x.replace('.',',')};let cap=null;
+function frame(){
+ let s,settle;const tm=fly?fly.t+400:T;
+ if(fly){const f=fly,g=f.y-H(f.x,f.z);s={x:f.x,z:f.z,y:f.y,alt:Math.max(0,f.run?Math.min(g,f.gap??g):0),vz:f.run?-f.vy:0,vh:f.run?Math.hypot(f.vx,f.vzz):0,pit:f.pit,roll:f.roll,yaw:f.yaw,thr:f.thr,rc:f.rc,on:f.run&&f.on,off:f.run?9:f.off};settle=f.run?1-clamp((f.gap??9)/1.7,0,1):1}else{s=replay(T);const u=ss(219.5,223,T);if(u>0){const p=pose(s.x,s.z,s.yaw);s.pit+=(p.p-s.pit)*u;s.roll+=(p.r-s.roll)*u;s.y+=(p.y-s.y)*ss(221.5,223,T)}settle=ss(220,222.5,T)}const on=s.on;
+ // el suelo bajo la nave marca la altura solo al final; más arriba se mide sobre el punto de llegada
+ LM.position.set(s.x,s.y,s.z);LM.rotation.set(-s.pit,s.yaw,s.roll,'YXZ');if(!fly){const k=3.2*(1-ss(214,222.5,T));off.set(0,k,0).applyQuaternion(LM.quaternion);LM.position.x-=off.x;LM.position.y+=k-off.y;LM.position.z-=off.z}LM.updateMatrixWorld();
+ probes.forEach(p=>p.rotation.x=-settle*1.62);
+ ctr.set(0,3.4,0).applyMatrix4(LM.matrixWorld);U.lm.value.copy(ctr);
+ const fl=on?1:Math.max(0,1-s.off*2.5);glow.material.opacity=fl;plume.material.uniforms.k.value=on?s.thr:0;plume.material.uniforms.v.value=+jv;plume.visible=on;
+ for(const j of jets){const[p,q,y]=s.rc,t=j.k=='d'||j.k=='u'?(j.k=='d'?1:-1)*(p*j.sz+q*j.sx):j.k=='x'?-y*j.sx*j.sz:0;j.on=t>.02?clamp(t,.35,1):0;j.m.visible=jv&&j.on>0;j.m.material.uniforms.k.value=j.on}
+ $('eM').setAttribute('r',s.thr*28);$('eP').textContent=Math.round(s.thr*100)+(lang=='en'?'%':' %');eQ.forEach(([a,b],i)=>$('eQ').children[i].setAttribute('fill',jets.some(j=>j.sx==a&&j.sz==b&&j.on)?'#8fcbff':'#3a3935'));U.lgt.value=fl*ss(25,3,s.alt);
+ {const sec=fly?fly.fuel:fFuel(T)/FPS,p=sec*FPS,u=$('ful');$('fP').textContent=nf(p,1)+(lang=='en'?'%':' %');$('fS').textContent=Math.ceil(sec-.01)+(lang=='en'?' s left':' s restantes');$('fB').style.width=Math.min(100,p/15*100)+'%';u.className=sec<50?'crit':p<=5.605?'low':'';u.setAttribute('aria-valuenow',p.toFixed(1))}
+ const dk=Math.pow(clamp((32-s.alt)/27,0,1),1.4)*(on?1:Math.max(0,1-s.off/1.1));U.dust.value=dk;dU.k.value=dk;U.T.value=tm;dU.c.value.set(s.x,H(s.x,s.z),s.z);dust.visible=dk>.002;
+ sunL.position.copy(ctr).addScaledVector(SUN,30);sunL.target.position.copy(ctr);
+ // silueta desde el Sol
+ silC.position.copy(ctr).addScaledVector(SUN,30);silC.lookAt(ctr);const hid=[ground,dust,earth,U.sp,glow,plume,...jets.map(j=>j.m)],vis=hid.map(o=>o.visible);hid.forEach(o=>o.visible=false);const rk=S.children.filter(o=>o.isInstancedMesh);rk.forEach(o=>o.visible=false);
+ S.overrideMaterial=silM;const sh=R.shadowMap.enabled;R.shadowMap.autoUpdate=false;R.setRenderTarget(silRT);R.setClearColor(0,1);R.clear();R.render(S,silC);R.setRenderTarget(null);S.overrideMaterial=null;R.shadowMap.autoUpdate=true;hid.forEach((o,i)=>o.visible=vis[i]);rk.forEach(o=>o.visible=true);
+ // cámara
+ const c=CAMS[cam],nar=C.aspect<1?1.25:1;
+ C.clearViewOffset();if(!c.p)relay(s.x,s.z,s.alt);LM.visible=!c.cab;
+ if(c.cab){C.fov=2*Math.atan(Hh/2/fpx)/rad;C.setViewOffset(W,Hh,W/2-ppx,Hh/2-ppy,W,Hh);C.position.set(c.ald?-.62:.62,5.4,c.ald?1.45:1.3).applyMatrix4(LM.matrixWorld);C.quaternion.copy(LM.quaternion).multiply(c.ald?QA:QF)}
+ else if(c.orb){off.set(Math.cos(op)*Math.cos(oy),Math.sin(op),Math.cos(op)*Math.sin(oy)).multiplyScalar(od*nar);C.position.copy(ctr).add(off);C.position.y=Math.max(C.position.y,H(C.position.x,C.position.z)+.6);C.fov=40;C.lookAt(ctr.x,ctr.y-.4,ctr.z)}
+ else{C.position.set(...c.p);off.copy(ctr).sub(C.position);const d=off.length(),el=Math.asin(off.y/d),ay=Math.atan2(-off.x,-off.z);
+  const base=clamp(Math.max(clamp(7/d/rad*4.2,27,44),el/rad/.48),27,64)*nar;C.fov=clamp(base/zoom,3,78);
+  if(follow){yaw=ay;const mix=clamp((zoom-1)/1.5,0,1);const F=C.fov*rad,a=Math.max(el-.3*F,Math.min(el-.05*F,.17*F));pit=a+(el-.04*F-a)*mix}
+  C.rotation.set(pit,yaw,0,'YXZ')}
+ C.updateProjectionMatrix();U.sp.position.copy(C.position).addScaledVector(SUN,6000);earth.position.copy(C.position).addScaledVector(EDIR,8000);
+ R.render(S,C);
+ LM.visible=true;
+ syncFilm();syncRadio();if(c.cab&&!c.ald){const g=$('fp');fv.set(fly?fly.vx:-s.vh,-s.vz,fly?fly.vzz:0);let ok=on&&fv.length()>.4;if(ok){fv.normalize().multiplyScalar(500).add(C.position).project(C);const x=(fv.x+1)/2*W,y=(1-fv.y)/2*Hh;ok=fv.z<1&&y>wt&&y<wb&&x>0&&x<W;g.setAttribute('transform',`translate(${x} ${y})`)}g.style.display=ok?'':'none';g.removeAttribute('hidden')}
+ if(!$('map').hidden){$('mD').setAttribute('transform',`translate(${s.x} ${s.z})`);if(fly){if(fly.t<tN)trail='';if(!trail||fly.t-tN>.5){trail+=(trail?'L':'M')+s.x.toFixed(0)+' '+s.z.toFixed(0);tN=fly.t;$('mF').setAttribute('d',trail)}}else if(trail){trail='';tN=0;$('mF').setAttribute('d','')}}
+ // textos
+ const D=C.position.distanceTo(ctr);$('tA').textContent=s.alt<30?nf(Math.max(0,s.alt),1)+' m':Math.round(s.alt)+' m';$('tV').textContent=nf(fly?s.vz:Math.max(0,s.vz),1)+' m/s';$('tH').textContent=nf(s.vh,1)+' m/s';$('lD').textContent=L(c.p?'a ti':'inclinada');$('tD').textContent=!c.p?Math.round(Math.hypot(s.pit,s.roll)/rad)+'°':D>1000?nf(D/1000,1)+' km':Math.round(D)+' m';
+ $('t').value=T;$('t').style.setProperty('--p',(T-13)/243.5*100+'%');const m=T|0;$('clk').textContent='102:'+(42+(m/60|0))+':'+String(m%60).padStart(2,'0');
+ if(fly){$('rv').textContent=nf(-fly.rod,1)+' m/s';const t=$('card').hidden?tip(fly):'';if(t!==cap){cap=t;$('say').innerHTML=t?`<b>${L('Ayuda')}</b><span>${L(t)}</span>`:''}$('clk').textContent='';return}
+ const ta=TF(T)+.1,en=lang=='en',q=SAY.find((x,i)=>ta>=x[0]&&ta<Math.min(x[1]+1,(SAY[i+1]||[1e9])[0])),o=ONB.find(x=>T>=x[0]&&T<x[0]+4),k=(q?q[0]:'')+'|'+(o?o[0]:'')+(son?'s':'');
+ if(k!==cap){cap=k;$('say').innerHTML=(o?`<em>${L('Armstrong, dentro de la cabina')}: ${o[en?1:2]}</em>`:'')+(q?`<b>${q[2]=='*'?L('Comentarista de la NASA'):q[2]}${L(', por radio')}</b><span>${q[en?3:4]}</span>${!en&&son&&q[3]!=q[4]?`<i lang="en">${q[3]}</i>`:''}`:'')}
+}
+let last=0,slow=0,dpr=DPR;function loop(n){if(n-last>38&&n-last<400)slow++;else slow=Math.max(0,slow-1);if(slow>40&&dpr>.75){dpr=Math.max(.75,dpr*.7);R.setPixelRatio(dpr);slow=0}const dt=Math.min(.1,(n-last)/1000);last=n;if(fly){const n=Math.max(1,Math.ceil(dt*60));for(let i=0;i<n;i++)step(fly,dt/n)}else if(play){T+=dt*sp;if(T>=256.5){T=256.5;setPlay(false)}}frame();requestAnimationFrame(loop)}
+if(hot&&hot.T){T=hot.T;cam=Math.min(hot.cam|0,CAMS.length-1)}setCam(cam);setPlay(play);dyn();
+window.claude?.hot?.snapshot?.(()=>({T,cam}));
+$('load').remove();
+if(location.hash=='#prueba')window.sim=(t,k,o={})=>{if(o.take!=null){take(o.take);for(const[d,a,b,r]of o.fly||[]){sx=a;sy=b;if(r!=null)fly.rod=r;for(let i=0;i<d*60;i++)step(fly,1/60)}window.simf=q=>{for(const[d,a,b,r]of q){sx=a;sy=b;if(r!=null)fly.rod=r;for(let i=0;i<d*60;i++)step(fly,1/60)}};if(o.cam!=null)setCam(o.cam);for(let i=0;i<60;i++)relay(fly.x,fly.z,0);if(o.oy!=null){oy=o.oy;op=o.op;od=o.od}frame();window.F=fly;return}setCam(k);T=t;play=false;if(o.zoom)zoom=o.zoom;if(o.yaw!=null){follow=false;yaw=o.yaw;pit=o.pit}if(o.oy!=null){oy=o.oy;op=o.op;od=o.od}frame()};else requestAnimationFrame(n=>{last=n;loop(n)});
+}
+const go=d=>setTimeout(()=>boot(d),30),h=window.claude?.hot;if(h?.ready)h.ready(go);else go(h?.data??{});
+}
+</script></body></html>
